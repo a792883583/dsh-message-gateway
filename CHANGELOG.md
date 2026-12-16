@@ -2,6 +2,12 @@
 
 本文件记录 `dsh-message-gateway` 的版本变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.41] - 2026-12-16
+
+### Fixed
+
+- 补齐未声明的运行时依赖 `undici`（`discord-bridge.ts` / `proxy.ts` 直接 import）：此前本机靠上层 node_modules 侥幸通过 typecheck，GitHub Actions 的干净环境（npm ci）则报 TS2307。现在 `dependencies.undici: ^8.14.1`。
+
 ## [0.1.40] - 2026-12-16
 
 ### Added
