@@ -26,6 +26,8 @@ import { WecomBridge } from './host/wecom-bridge.ts'
 import { WecomAppBridge, WechatMpBridge, WhatsappBridge, sha1Sorted, xmlField, xmlEncrypt } from './host/callback-bridges.ts'
 import { CALLBACK_PATHS } from './host/routes.ts'
 import { PLATFORMS, platformDef, testPlatform } from './host/platforms.ts'
+import { sanitizeSecrets } from './host/sanitize.ts'
+import { sanitizeFilename, parseBodyStructure, flattenParts, decodeBody } from './host/email-mime.ts'
 
 /** 所需服务：路由注册表、会话存储、agent 工厂（消息注入目标）、默认模型选择、工具注册表。 */
 export const inject = ['webServer', 'sessions', 'agents', 'agentDefaultModel', 'tools']
@@ -40,7 +42,8 @@ export {
   WecomAppBridge, WechatMpBridge, WhatsappBridge,
   sha1Sorted, xmlField, xmlEncrypt, CALLBACK_PATHS,
   PLATFORMS, platformDef, testPlatform,
-  WecomSmartsheetClient, registerMessageGatewayConfigTools,
+  WecomSmartsheetClient, registerMessageGatewayConfigTools, registerGatewayRoutes,
+  sanitizeSecrets, sanitizeFilename, parseBodyStructure, flattenParts, decodeBody,
 }
 export type { GatewayConfig, CreateSmartsheetOptions, CreateSmartsheetResult, SmartsheetFieldDef }
 

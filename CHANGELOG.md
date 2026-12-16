@@ -2,6 +2,19 @@
 
 本文件记录 `dsh-message-gateway` 的版本变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.40] - 2026-12-16
+
+### Added
+
+- 新增 `scripts/gateway-routes-test.mjs`：用假 webServer / manager 与临时 HOME 测 /gateway 路由集成（list / save / delete / test / send / push / wechat-status / webhook 签名 / 404 / 405 等）。
+- 新增 `scripts/helpers-test.mjs`：脱敏、文件名清洗、BODYSTRUCTURE 及附件解析、Config 默认值的单元测试；`npm test` 现在 4 个套件共 169 项断言（之前 2 个套件）。README 三语新增「开发与测试」章节。
+- 新增 `.github/workflows/test.yml`（Node 22：npm ci → typecheck → npm test）。
+
+### Fixed
+
+- `parseBodyStructure` 对未闭合括号的畸形 BODYSTRUCTURE 现在返回 null（之前会静默返回残缺节点，可能误读附件结构）。
+- 同步 `package-lock.json` 的版本号（此前停在 0.1.36）。
+
 ## [0.1.39] - 2026-12-16
 
 ### Changed

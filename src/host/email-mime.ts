@@ -83,7 +83,7 @@ function tokenize(text: string): Tok[] | null {
       }
       out.push(atom.toUpperCase() === 'NIL' ? null : atom)
     }
-    return out
+    return null
   }
   while (i < text.length && /\s/.test(text[i])) i += 1
   return parseList()

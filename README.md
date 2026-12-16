@@ -125,6 +125,17 @@ dsh plugin --profile web add dsh-message-gateway
 - **host 半区**（`lib/index.js`）：`/gateway/*` 路由（list / save / delete / test / wechat-status）+ `BridgeManager`（agent 会话注入与事件流轮询）+ `WecomBridge`（SDK 长连接生命周期）+ `gateway-store`（凭据存储）
 - **client 半区**（`lib/client.js`）：侧边栏按钮挂载 + 全屏平台管理页（React，经 `__ModuleLoader__` 闭包加载）
 
+## 开发与测试
+
+```sh
+npm ci
+npm run typecheck
+npm test
+```
+
+四组离线测试：`smoke-test.mjs`（桥接管线 / 命令 / 各平台协议）、`ai-config-tools-test.mjs`（`message_gateway_*` AI 工具的正常与异常路径）、`gateway-routes-test.mjs`（假 webServer 下的 /gateway 路由集成：save / list / test / send / push / webhook 签名等）、`helpers-test.mjs`（脱敏、BODYSTRUCTURE 与附件解析、配置默认值）。共 169 项断言。测试把 HOME 指向临时目录，不会读写真实的 `~/.dsh/gateway.json`，也不联网。CI：`.github/workflows/test.yml`。
+
+
 ## 反馈
 
 使用中遇到问题或有功能建议？欢迎到 [GitHub Issues](https://github.com/a792883583/dsh-message-gateway/issues) 反馈，帮助我们把插件做得更好。

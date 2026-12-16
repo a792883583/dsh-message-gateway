@@ -118,6 +118,17 @@ Todos los límites siguientes provienen de la **frontera de capacidad de la API 
 - **Mitad host** (`lib/index.js`): rutas `/gateway/*` (list / save / delete / test / wechat-status) + `BridgeManager` (inyección de sesión de agente y sondeo del flujo de eventos) + `WecomBridge` (ciclo de vida de la conexión larga del SDK) + `gateway-store` (persistencia de credenciales)
 - **Mitad cliente** (`lib/client.js`): montaje del botón de la barra lateral + gestor a pantalla completa (React, cargado vía el cierre de `__ModuleLoader__`)
 
+## Desarrollo y pruebas
+
+```sh
+npm ci
+npm run typecheck
+npm test
+```
+
+Cuatro suites offline: `smoke-test.mjs` (pipeline de puentes / comandos / protocolos por plataforma), `ai-config-tools-test.mjs` (las herramientas de IA `message_gateway_*`, rutas normales y de error), `gateway-routes-test.mjs` (integración de rutas `/gateway` con un webServer falso: save / list / test / send / push / firmas webhook), y `helpers-test.mjs` (enmascarado de secretos, BODYSTRUCTURE y análisis de adjuntos, valores por defecto de config). 169 aserciones en total. Las pruebas usan un HOME temporal, nunca leen ni escriben tu `~/.dsh/gateway.json` real, y no acceden a la red. CI: `.github/workflows/test.yml`.
+
+
 ## Comentarios
 
 ¿Encontró un error o tiene una sugerencia? Abra un issue en [GitHub Issues](https://github.com/a792883583/dsh-message-gateway/issues) — sus comentarios nos ayudan a mejorar el plugin.
