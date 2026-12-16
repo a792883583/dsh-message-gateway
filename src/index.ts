@@ -15,6 +15,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { BridgeManager } from './host/bridge-manager.ts'
 import { loadStore } from './host/gateway-store.ts'
 import { registerGatewayRoutes } from './host/routes.ts'
+import { registerMessageGatewayConfigTools } from './host/ai-config-tools.ts'
 import { Config, type GatewayConfig } from './core/config.ts'
 import { WecomSmartsheetClient, type CreateSmartsheetOptions, type CreateSmartsheetResult, type SmartsheetFieldDef } from './host/wecom-smartsheet.ts'
 import { TelegramBridge } from './host/telegram-bridge.ts'
@@ -270,6 +271,8 @@ export function apply(ctx: Context, config: GatewayConfig = Config({} as Gateway
         disposeSmartsheet()
       }
     }
+    // AI 配置消息平台：让模型在对话里查看 / 配置 / 测试 / 删除消息平台机器人。
+    const disposeConfigTools = registerMessageGatewayConfigTools(ctx, manager)
     const onShutdown = (): void => {
       try {
         void manager.dispose()
@@ -283,6 +286,7 @@ export function apply(ctx: Context, config: GatewayConfig = Config({} as Gateway
       process.off('SIGTERM', onShutdown)
       process.off('SIGINT', onShutdown)
       process.off('beforeExit', onShutdown)
+      disposeConfigTools()
       disposeTools?.()
       disposeRoutes()
       void manager.dispose()

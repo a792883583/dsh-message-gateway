@@ -67,7 +67,7 @@ function json(res: ServerResponse, envelope: Envelope<unknown>, status = 200): v
 }
 
 /** 组装视图：平台定义 + 状态（不含凭据；桥接平台合并实时连接状态）。 */
-async function buildView(manager: BridgeManager): Promise<GatewayView> {
+export async function buildView(manager: BridgeManager): Promise<GatewayView> {
   const store = await loadStore()
   const status: Record<string, PlatformStatus> = {}
   for (const def of PLATFORMS) {
@@ -264,7 +264,7 @@ async function handleCallbackRoute(
 }
 
 /** 校验并提取字段（只取平台定义中的字段，丢弃多余键）。 */
-function extractCredentials(defId: string, payload: unknown): Record<string, string> {
+export function extractCredentials(defId: string, payload: unknown): Record<string, string> {
   const def = platformDef(defId)
   if (def === undefined) throw new Error('unknown platform')
   const out: Record<string, string> = {}

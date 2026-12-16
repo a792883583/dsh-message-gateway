@@ -2,6 +2,12 @@
 
 本文件记录 `dsh-message-gateway` 的版本变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.38] - 2026-12-16
+
+### Added
+
+- **AI 可在对话中配置消息平台机器人**：新增 4 个模型可见工具 `message_gateway_list_platforms` / `message_gateway_configure` / `message_gateway_test` / `message_gateway_remove`，并注入 `systemPrompt.section` 的 guidance（DSH 0.2 / 0.3 均生效）。用户说「帮我连一下企业微信机器人」时，AI 会先列平台与所需凭据字段、向用户索取凭据、保存后自动建立连接并测试；与侧边栏「消息平台」页面共用同一份 `gateway.json` 与 `BridgeManager`。
+
 ## [0.1.37] - 2026-11-23
 
 ### Added

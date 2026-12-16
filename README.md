@@ -9,6 +9,7 @@ DSH Web GUI 的消息平台网关插件：在侧边栏「工作区」行、紧�
 ## 功能
 
 - **侧边栏入口**：侧边栏「工作区」行、**紧贴搜索图标左侧**新增「📮 消息平台」图标按钮（与官方搜索 / 视图 / 添加图标排成一行），点击打开全屏管理页（ESC / 点击遮罩关闭）
+- **AI 可直接配置（v0.1.38 新增）**：注册了模型可见的 `message_gateway_list_platforms / message_gateway_configure / message_gateway_test / message_gateway_remove` 工具和系统提示。安装后直接对 AI 说「帮我连一下企业微信机器人」，AI 会列出平台与需要的凭据字段、向你索取缺失值、保存并测试连接（与侧边栏「消息平台」页同一份配置）
 - **多平台连接器**：Telegram / Discord / QQ 机器人 / 企业微信 / 企业微信智能机器人 / 微信（外部 Wechaty 网关）/ 微信公众号 / WhatsApp / Email / 钉钉 / 飞书 / Bark / Server酱 / Webhooks
   - **企业微信智能机器人**：填 `botId + secret` 保存即建立官方 SDK WebSocket 常驻连接；支持文本流式对话、素材上传与**主动图片/文件推送**
   - **Telegram 机器人**：填 Bot Token 保存即启用长轮询，与机器人对话即可使用，支持 `sendPhoto` **主动图片推送**
