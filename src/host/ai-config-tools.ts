@@ -16,7 +16,7 @@ const GUIDANCE = [
   '## dsh-message-gateway（「消息平台」侧边栏页面）',
   '本机已安装 dsh-message-gateway 插件，DSH 侧边栏的「消息平台」就是它的配置页；它让用户通过 Telegram、Discord、企业微信智能机器人、飞书、钉钉、Email 等平台与 AI 对话。',
   '用户想连接/配置/绑定/断开消息平台机器人（例如「帮我连一下企业微信机器人」「配置 Telegram bot」）时：先调 message_gateway_list_platforms 看可用平台、需要的凭据字段与当前状态；向用户索取缺失的凭据；用 message_gateway_configure 保存并连接；用 message_gateway_test 验证连接；不需要的用 message_gateway_remove 删除。',
-  '不要自己猜或编造 token、secret 等凭据；不要把凭据明文在回复里复述。配置完成后告诉用户可在侧边栏「消息平台」查看状态。',
+  '不要自己猜或编造 token、secret 等凭据；不要把凭据明文在回复里复述。凭据会存入本机 ~/.dsh/gateway.json，也会留在本次对话记录里，先提醒用户这一点，特别敏感的凭据建议他自行在侧边栏「消息平台」页面填写。配置完成后告诉用户可在侧边栏「消息平台」查看状态。',
 ].join('\n')
 
 interface SystemPromptLike {

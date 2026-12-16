@@ -40,7 +40,7 @@ export {
   WecomAppBridge, WechatMpBridge, WhatsappBridge,
   sha1Sorted, xmlField, xmlEncrypt, CALLBACK_PATHS,
   PLATFORMS, platformDef, testPlatform,
-  WecomSmartsheetClient,
+  WecomSmartsheetClient, registerMessageGatewayConfigTools,
 }
 export type { GatewayConfig, CreateSmartsheetOptions, CreateSmartsheetResult, SmartsheetFieldDef }
 
