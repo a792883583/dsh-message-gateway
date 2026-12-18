@@ -2,6 +2,12 @@
 
 本文件记录 `dsh-message-gateway` 的版本变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.44] - 2026-12-18
+
+### Changed
+
+- **体验打磨**：首次打开管理页时若默认的 Telegram 未配置但存在其它已连接渠道（如已连接的微信机器人），自动切换到该渠道并滚到可见位置，不再停在未配置的 Telegram；用户手动选过平台后不再自动切换。
+
 ## [0.1.43] - 2026-12-18
 
 ### Fixed

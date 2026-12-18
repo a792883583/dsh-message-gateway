@@ -162,6 +162,9 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
   const [wechatQrLoading, setWechatQrLoading] = useState(false)
   const [wechatScanStatus, setWechatScanStatus] = useState<string | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const userPickedRef = useRef(false)
+  const autoPickedRef = useRef(false)
 
   // 弹窗 DOM 位于 DSH 侧栏滚动区域内，阻止 wheel 冒泡被官方滚动交接逻辑 preventDefault 吞掉。
   useEffect(() => {
@@ -191,6 +194,29 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
     return () => clearInterval(interval)
   }, [load])
 
+  // 首次打开时若默认选中的 Telegram 未配置，但有其它已连接渠道，则自动切到它（如已连接的微信机器人）。
+  useEffect(() => {
+    if (view === null || userPickedRef.current || autoPickedRef.current) return
+    autoPickedRef.current = true
+    if (view.status[selected]?.state === 'connected') return
+    const firstConnected = view.platforms.find((def) => view.status[def.id]?.state === 'connected')
+    if (firstConnected === undefined) return
+    setSelected(firstConnected.id)
+    setForm({})
+    setMessage(null)
+    setTestResult(null)
+    setWechatQr(null)
+    setWechatScanStatus(null)
+  }, [view, selected])
+
+  // 切换平台或自动选中后，把选中项滚到可视范围，避免列表停在远处看不到当前项。
+  useEffect(() => {
+    const list = listRef.current
+    if (list === null) return
+    const active = list.querySelector<HTMLElement>('.dsh-gw-item.active')
+    active?.scrollIntoView({ block: 'nearest' })
+  }, [selected])
+
   // ESC 关闭。
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -206,6 +232,7 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
   const defOf = (id: string): PlatformDef | undefined => view?.platforms.find((p) => p.id === id)
 
   const select = (id: string): void => {
+    userPickedRef.current = true
     setSelected(id)
     setForm({})
     setMessage(null)
@@ -344,7 +371,7 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
           </button>
         </div>
         <div className="dsh-gw-body">
-          <div className="dsh-gw-list">
+          <div className="dsh-gw-list" ref={listRef}>
             <div className="dsh-gw-list-label">{t('gateway.platforms')}</div>
             {view === null
               ? null
