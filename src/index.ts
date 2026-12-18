@@ -58,6 +58,16 @@ export class MessageGatewayService extends Service {
     return this.manager.pushMessage(platform, target, message, opts)
   }
 
+  /** 当前已连接、可主动推送的网关平台 id 列表（供定时任务等插件选择渠道，不暴露凭据）。 */
+  pushablePlatforms(): string[] {
+    const ids: string[] = []
+    if (this.manager.bridgeStatus('telegram').state === 'connected') ids.push('telegram')
+    if (this.manager.bridgeStatus('discord').state === 'connected') ids.push('discord')
+    if (this.manager.wecomStatus().state === 'connected') ids.push('wecom-aibot')
+    if (this.manager.bridgeStatus('email').state === 'connected') ids.push('email')
+    return ids
+  }
+
   /** 把一次提示交给网关的专用 agent，等待完整回复。 */
   ask(prompt: string, timeoutMs?: number): Promise<{ ok: boolean; reply: string }> {
     return this.manager.sendAndWait(prompt, timeoutMs)

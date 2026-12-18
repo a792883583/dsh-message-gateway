@@ -2,6 +2,17 @@
 
 本文件记录 `dsh-message-gateway` 的版本变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.43] - 2026-12-18
+
+### Fixed
+
+- **消息平台弹窗内渠道列表 / 详情无法滚动**：弹窗 DOM 实际位于 DSH 侧栏滚动区域内，滚轮事件冒泡到官方 side bar scroll handoff 后被 `preventDefault` 拦截并改为滚动侧栏。现在在弹窗根节点用原生 `wheel` 监听 `stopPropagation()` 隔离（仅阻止冒泡、不阻止浏览器默认滚动），并给列表和详情加 `overscroll-behavior: contain`；隔离环境 rc.4 实测列表 `scrollTop` 随滚轮从 0 变 260。
+
+### Added
+
+- `MessageGatewayService.pushablePlatforms()`：返回当前已连接、可主动推送的网关平台 id（telegram / discord / wecom-aibot / email），供 dsh-cron-panel 等插件判断通知渠道是否可用；不暴露任何凭据。旧调用方不受影响。
+- 测试补充 `pushablePlatforms`（仅返回已连接、全未连接、仅 email）及客户端构建产物 wheel 隔离断言。
+
 ## [0.1.42] - 2026-12-18
 
 ### Changed

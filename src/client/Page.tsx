@@ -4,7 +4,7 @@
  * @module dsh-message-gateway/client/Page
  */
 
-import { createElement, useCallback, useEffect, useState } from 'react'
+import { createElement, useCallback, useEffect, useRef, useState } from 'react'
 import type { GatewayView, PlatformDef, PlatformStatus } from '../core/types.ts'
 import type { GatewayApi } from './api.ts'
 import { useT } from './i18n.ts'
@@ -52,7 +52,7 @@ const STYLE = `
 .dsh-gw-close:hover { background:var(--gw-hover); color:var(--gw-fg); }
 .dsh-gw-close:focus-visible, .dsh-gw-btn:focus-visible, .dsh-gw-item:focus-visible { outline:2px solid var(--gw-accent); outline-offset:2px; }
 .dsh-gw-body { flex:1; display:flex; min-height:0; border-top:1px solid var(--gw-line); }
-.dsh-gw-list { width:260px; flex:none; background:var(--gw-panel); border-right:1px solid var(--gw-line);
+.dsh-gw-list { width:260px; flex:none; background:var(--gw-panel); border-right:1px solid var(--gw-line); overscroll-behavior:contain;
   overflow-y:auto; padding:14px 10px 16px; display:flex; flex-direction:column; gap:2px; }
 .dsh-gw-list-label { padding:2px 12px 8px; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--gw-subtle); }
 .dsh-gw-item { display:flex; align-items:center; gap:11px; padding:9px 11px; border-radius:11px; cursor:pointer;
@@ -77,7 +77,7 @@ const STYLE = `
 .dsh-gw-item .dot.connected + .st { color:var(--gw-ok); }
 .dsh-gw-item .dot.error + .st { color:var(--gw-err); }
 .dsh-gw-item .dot.connecting + .st, .dsh-gw-item .dot.manual + .st { color:var(--gw-warn); }
-.dsh-gw-detail { flex:1; min-width:0; overflow-y:auto; padding:30px 36px 32px; }
+.dsh-gw-detail { flex:1; min-width:0; overflow-y:auto; overscroll-behavior:contain; padding:30px 36px 32px; }
 .dsh-gw-hero { display:flex; align-items:flex-start; gap:14px; margin-bottom:12px; }
 .dsh-gw-platform-icon { width:44px; height:44px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:13px;
   color:var(--gw-accent); background:var(--gw-accent-soft); border:1px solid rgba(37,99,235,0.10); }
@@ -161,6 +161,16 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
   const [wechatQr, setWechatQr] = useState<{ qrcode: string; qrcodeUrl: string } | null>(null)
   const [wechatQrLoading, setWechatQrLoading] = useState(false)
   const [wechatScanStatus, setWechatScanStatus] = useState<string | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  // 弹窗 DOM 位于 DSH 侧栏滚动区域内，阻止 wheel 冒泡被官方滚动交接逻辑 preventDefault 吞掉。
+  useEffect(() => {
+    const el = rootRef.current
+    if (el === null) return
+    const onWheel = (event: WheelEvent): void => { event.stopPropagation() }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
 
   const load = useCallback(async (): Promise<void> => {
     const result = await api.list()
@@ -315,7 +325,7 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
   const selectedStatus = statusOf(selected)
 
   return (
-    <div className="dsh-gw" onClick={onClose}>
+    <div className="dsh-gw" ref={rootRef} onClick={onClose}>
       <div className="dsh-gw-page" onClick={(event) => event.stopPropagation()}>
         <div className="dsh-gw-head">
           <span className="dsh-gw-brand">

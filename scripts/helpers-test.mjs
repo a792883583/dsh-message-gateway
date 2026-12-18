@@ -1,5 +1,6 @@
 /** 脱敏 / MIME 解析 / 配置默认值等纯函数的单元测试（离线）。 */
-import { sanitizeSecrets, sanitizeFilename, parseBodyStructure, flattenParts, decodeBody, Config } from '../lib/index.js'
+import { readFileSync } from 'node:fs'
+import { sanitizeSecrets, sanitizeFilename, parseBodyStructure, flattenParts, decodeBody, Config, MessageGatewayService } from '../lib/index.js'
 
 let failures = 0
 function check(name, ok, extra = '') {
@@ -60,6 +61,18 @@ check('maxChatAgents 默认 40', cfg.maxChatAgents === 40)
 check('groupReply 默认 true', cfg.groupReply === true)
 check('autoStart 相关默认 true', cfg.autoStartWecom === true && cfg.autoStartTelegram === true)
 check('botModel 默认空', cfg.botModel === undefined)
+
+console.log('MessageGatewayService.pushablePlatforms')
+const mkManager = (states) => ({ bridgeStatus: (id) => ({ state: states[id] ?? 'idle', detail: '', connectedAt: null }), wecomStatus: () => ({ state: states['wecom-aibot'] ?? 'idle', detail: '', connectedAt: null }) })
+const connectedPlatforms = MessageGatewayService.prototype.pushablePlatforms.call({ manager: mkManager({ telegram: 'connected', 'wecom-aibot': 'connected', discord: 'connecting', email: 'idle' }) })
+check('仅返回已连接渠道', JSON.stringify(connectedPlatforms) === JSON.stringify(['telegram', 'wecom-aibot']), JSON.stringify(connectedPlatforms))
+const idlePlatforms = MessageGatewayService.prototype.pushablePlatforms.call({ manager: mkManager({}) })
+check('全部未连接返回空数组', Array.isArray(idlePlatforms) && idlePlatforms.length === 0, JSON.stringify(idlePlatforms))
+const emailOnly = MessageGatewayService.prototype.pushablePlatforms.call({ manager: mkManager({ email: 'connected' }) })
+check('仅邮件已连接时返回 email', JSON.stringify(emailOnly) === JSON.stringify(['email']))
+
+const clientBundle = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
+check('客户端构建产物在弹窗根节点隔离 wheel 冒泡（修复列表无法滚动）', clientBundle.includes('wheel') && clientBundle.includes('stopPropagation'))
 
 if (failures > 0) { console.error('\n❌ ' + failures + ' 项失败'); process.exit(1) }
 console.log('\n🎉 helpers 单元测试全部通过')
