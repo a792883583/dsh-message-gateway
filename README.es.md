@@ -9,6 +9,7 @@ Un plugin de pasarela de mensajería para la GUI web de DSH: una entrada "Plataf
 ## Características
 
 - **Entrada en la barra lateral**: un botón de icono "📮 Plataformas de mensajería" en la fila "Espacios de trabajo", **justo a la izquierda del icono de búsqueda** (alineado con los botones oficiales de búsqueda / vista / añadir), abre el gestor a pantalla completa (cierre con ESC o haciendo clic en el fondo)
+- **Interfaz de gestión refinada (v0.1.42)**: el modal usa un fondo esmerilado y un panel redondeado de 20px, cabecera de marca con icono y subtítulo, una lista de canales en tarjetas con iconos y estado en dos líneas, y un panel de detalle con icono, descripción y distintivo de estado. Los campos y botones comparten radios, anillos de foco y transiciones; incluye tema oscuro y adaptación a pantallas estrechas.
 - **Conectores multiplataforma**: Telegram / Discord / Bot de QQ / WeCom / Bot de IA de WeCom / WeChat (pasarela Wechaty externa) / Cuenta oficial de WeChat / WhatsApp / Email / DingTalk / Feishu / Bark / ServerChan / Webhooks
   - **Bot de IA de WeCom**: rellene `botId + secret` para conexión WebSocket persistente; admite respuestas en streaming, subida de medios y **envío proactivo de imágenes/archivos**
   - **Bot de Telegram**: guarde un Bot Token para sondeo largo, admite streaming y `sendPhoto` para **envío proactivo de imágenes**

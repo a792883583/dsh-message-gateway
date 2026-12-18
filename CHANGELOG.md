@@ -2,6 +2,13 @@
 
 本文件记录 `dsh-message-gateway` 的版本变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.42] - 2026-12-18
+
+### Changed
+
+- **消息平台管理弹窗 UI 重设计**：磨砂遮罩 + 20px 圆角面板；品牌头部加入渐变图标、标题与副标题；左侧渠道列表改为带图标块的卡片式条目（名称 / 状态点 + 状态文案两层）；右侧详情加入平台图标、标题说明与药丸状状态徽标；输入框与按钮统一高度、圆角、聚焦环、悬停与按压反馈；完整适配深色主题、窄屏与 `prefers-reduced-motion`。
+- 三语新增分组/副标题文案；三语 README 同步更新，界面截图更新为新版。
+
 ## [0.1.41] - 2026-12-16
 
 ### Fixed

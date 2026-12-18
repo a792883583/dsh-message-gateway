@@ -9,6 +9,7 @@ A message-platform gateway plugin for the DSH Web GUI: a "Message platforms" ent
 ## Features
 
 - **Sidebar entry**: a "📮 Message platforms" icon button in the sidebar's "Workspaces" row, **immediately left of the search icon** (in line with the official search / view / add buttons), opens the full-screen manager (close with ESC or by clicking the backdrop)
+- **Refined manager UI (v0.1.42)**: the modal now uses a frosted backdrop and a 20px rounded panel, a branded header with icon and subtitle, a card-style channel list with icon tiles and two-line status rows, and a detail pane with platform icon, description and pill status badge. Inputs and buttons share rounded corners, focus rings and hover transitions, with dark-theme and narrow-screen support.
 - **Multi-platform connectors**: Telegram / Discord / QQ bot / WeCom / WeCom AI bot / WeChat (external Wechaty gateway) / WeChat Official Account / WhatsApp / Email / DingTalk / Feishu / Bark / ServerChan / Webhooks
   - **WeCom AI bot**: fill in `botId + secret` to establish an official SDK WebSocket connection; supports streaming replies, media upload, and **proactive image/file push**
   - **Telegram bot**: save a Bot Token to enable long polling, supporting text streaming and `sendPhoto` **proactive image push**

@@ -11,71 +11,130 @@ import { useT } from './i18n.ts'
 import { InboxIcon, PlatformIcon } from './icons.tsx'
 
 const STYLE = `
-.dsh-gw { --gw-fg:#24292f; --gw-muted:#6e7781; --gw-border:rgba(128,128,128,0.25);
-  --gw-hover:rgba(0,0,0,0.06); --gw-bg:#ffffff; --gw-panel:#f6f8fa; --gw-accent:#1976d2;
-  --gw-ok:#1a7f37; --gw-err:#cf222e; --gw-warn:#9a6700; position:fixed; inset:0; z-index:1200;
-  background:rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center;
-  color:var(--gw-fg); font-size:13px; font-family:-apple-system,BlinkMacSystemFont,
-  "Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif; }
-[data-ds-dark-theme] .dsh-gw { --gw-fg:#d1d9e0; --gw-muted:#9198a1; --gw-border:rgba(255,255,255,0.14);
-  --gw-hover:rgba(255,255,255,0.08); --gw-bg:#1f2328; --gw-panel:#161b22; --gw-accent:#58a6ff;
-  --gw-ok:#3fb950; --gw-err:#f85149; --gw-warn:#d4a72c; }
+.dsh-gw {
+  --gw-fg:#1d2433; --gw-muted:#6b7485; --gw-subtle:#98a1b0; --gw-border:rgba(23,34,59,0.10);
+  --gw-line:rgba(23,34,59,0.07); --gw-hover:rgba(23,34,59,0.045); --gw-bg:#ffffff;
+  --gw-panel:#f6f7fa; --gw-panel-strong:#eef1f6; --gw-accent:#2563eb; --gw-accent-soft:rgba(37,99,235,0.09);
+  --gw-ok:#14804a; --gw-ok-soft:rgba(20,128,74,0.10); --gw-err:#cc3d3d; --gw-err-soft:rgba(204,61,61,0.09);
+  --gw-warn:#9a6700; --gw-warn-soft:rgba(154,103,0,0.10);
+  position:fixed; inset:0; z-index:1200; padding:24px; background:rgba(16,22,34,0.36);
+  -webkit-backdrop-filter:blur(10px) saturate(1.15); backdrop-filter:blur(10px) saturate(1.15);
+  display:flex; align-items:center; justify-content:center; color:var(--gw-fg); font-size:13px; line-height:1.5;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased; animation:dshGwFade .18s ease-out;
+}
+[data-ds-dark-theme] .dsh-gw { --gw-fg:#e6e9ef; --gw-muted:#9aa4b5; --gw-subtle:#6f7a8c; --gw-border:rgba(255,255,255,0.10);
+  --gw-line:rgba(255,255,255,0.07); --gw-hover:rgba(255,255,255,0.06); --gw-bg:#1c2029; --gw-panel:#171b23;
+  --gw-panel-strong:#11151c; --gw-accent:#7aa7ff; --gw-accent-soft:rgba(122,167,255,0.12);
+  --gw-ok:#4cc58a; --gw-ok-soft:rgba(76,197,138,0.12); --gw-err:#ff7b72; --gw-err-soft:rgba(255,123,114,0.12);
+  --gw-warn:#e3b341; --gw-warn-soft:rgba(227,179,65,0.12); background:rgba(0,0,0,0.5); }
 .dsh-gw * { box-sizing:border-box; }
-.dsh-gw-page { width:min(1000px, 94vw); height:min(680px, 88vh); background:var(--gw-bg);
-  border:1px solid var(--gw-border); border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,0.35);
-  display:flex; flex-direction:column; overflow:hidden; }
-.dsh-gw-head { display:flex; align-items:center; gap:8px; padding:14px 18px;
-  border-bottom:1px solid var(--gw-border); font-weight:600; font-size:15px; }
+.dsh-gw button, .dsh-gw input { font:inherit; }
+.dsh-gw-page { width:min(980px, 94vw); height:min(640px, 88vh); background:var(--gw-bg);
+  border:1px solid var(--gw-border); border-radius:20px; overflow:hidden; display:flex; flex-direction:column;
+  box-shadow:0 0 0 1px rgba(255,255,255,0.55) inset, 0 32px 80px -20px rgba(11,18,32,0.45), 0 8px 24px rgba(11,18,32,0.14);
+  animation:dshGwRise .24s cubic-bezier(.2,.8,.2,1); }
+[data-ds-dark-theme] .dsh-gw-page { box-shadow:0 0 0 1px rgba(255,255,255,0.06) inset, 0 32px 80px -20px rgba(0,0,0,0.65); }
+@keyframes dshGwFade { from { opacity:0; } to { opacity:1; } }
+@keyframes dshGwRise { from { opacity:0; transform:translateY(10px) scale(.985); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .dsh-gw, .dsh-gw-page { animation:none; } }
+.dsh-gw-head { display:flex; align-items:center; gap:12px; padding:20px 24px 18px; flex:none; }
+.dsh-gw-brand { display:flex; align-items:center; gap:12px; min-width:0; }
+.dsh-gw-brand-icon { width:36px; height:36px; flex:none; display:flex; align-items:center; justify-content:center;
+  border-radius:11px; color:#fff; background:linear-gradient(145deg,#3b82f6,#1d4ed8);
+  box-shadow:0 4px 10px -3px rgba(37,99,235,0.45), inset 0 1px 0 rgba(255,255,255,0.25); }
+.dsh-gw-brand-text { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.dsh-gw-brand-text strong { font-size:17px; font-weight:650; letter-spacing:-0.015em; line-height:1.25; }
+.dsh-gw-brand-text span { font-size:12px; color:var(--gw-muted); line-height:1.4; }
 .dsh-gw-head .spacer { flex:1; }
-.dsh-gw-close { border:none; background:transparent; color:var(--gw-muted); cursor:pointer;
-  width:30px; height:30px; border-radius:8px; display:flex; align-items:center;
-  justify-content:center; padding:0; }
+.dsh-gw-close { border:none; background:transparent; color:var(--gw-muted); cursor:pointer; width:32px; height:32px; flex:none;
+  border-radius:10px; display:flex; align-items:center; justify-content:center; padding:0; transition:background .15s, color .15s; }
 .dsh-gw-close:hover { background:var(--gw-hover); color:var(--gw-fg); }
-.dsh-gw-body { flex:1; display:flex; min-height:0; }
-.dsh-gw-list { width:230px; flex:none; border-right:1px solid var(--gw-border);
-  overflow-y:auto; padding:8px; }
-.dsh-gw-item { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:8px;
-  cursor:pointer; }
+.dsh-gw-close:focus-visible, .dsh-gw-btn:focus-visible, .dsh-gw-item:focus-visible { outline:2px solid var(--gw-accent); outline-offset:2px; }
+.dsh-gw-body { flex:1; display:flex; min-height:0; border-top:1px solid var(--gw-line); }
+.dsh-gw-list { width:260px; flex:none; background:var(--gw-panel); border-right:1px solid var(--gw-line);
+  overflow-y:auto; padding:14px 10px 16px; display:flex; flex-direction:column; gap:2px; }
+.dsh-gw-list-label { padding:2px 12px 8px; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--gw-subtle); }
+.dsh-gw-item { display:flex; align-items:center; gap:11px; padding:9px 11px; border-radius:11px; cursor:pointer;
+  border:1px solid transparent; transition:background .14s, border-color .14s, box-shadow .14s; }
 .dsh-gw-item:hover { background:var(--gw-hover); }
-.dsh-gw-item.active { background:var(--gw-hover); box-shadow:inset 0 0 0 1px var(--gw-border); }
-.dsh-gw-item .icon { font-size:18px; flex:none; }
-.dsh-gw-item .name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis;
-  white-space:nowrap; }
-.dsh-gw-item .dot { flex:none; width:8px; height:8px; border-radius:50%; }
-.dsh-gw-item .dot.connected { background:var(--gw-ok); }
-.dsh-gw-item .dot.connecting { background:var(--gw-warn); }
-.dsh-gw-item .dot.error { background:var(--gw-err); }
-.dsh-gw-item .dot.none { background:#8b949e; }
-.dsh-gw-item .dot.manual { background:var(--gw-warn); }
-.dsh-gw-item .st { font-size:10px; color:var(--gw-muted); flex:none; width:56px;
-  text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.dsh-gw-detail { flex:1; min-width:0; overflow-y:auto; padding:18px 22px; }
-.dsh-gw-detail h3 { margin:0 0 4px; font-size:15px; display:flex; align-items:center; gap:8px; }
-.dsh-gw-detail .hint { color:var(--gw-muted); font-size:12px; line-height:1.6; margin:4px 0 14px; }
-.dsh-gw-status { display:inline-flex; align-items:center; gap:6px; padding:3px 10px;
-  border-radius:999px; font-size:11px; margin-bottom:14px; }
-.dsh-gw-status.connected { background:rgba(26,127,55,0.12); color:var(--gw-ok); }
-.dsh-gw-status.connecting { background:rgba(154,103,0,0.12); color:var(--gw-warn); }
-.dsh-gw-status.error { background:rgba(207,34,46,0.12); color:var(--gw-err); }
-.dsh-gw-status.none { background:var(--gw-panel); color:var(--gw-muted); }
-.dsh-gw-status.manual { background:rgba(154,103,0,0.12); color:var(--gw-warn); }
-.dsh-gw-field { margin-bottom:12px; }
-.dsh-gw-field label { display:block; font-size:12px; color:var(--gw-muted); margin-bottom:4px; }
-.dsh-gw-input { width:100%; padding:8px 10px; font-size:13px; color:var(--gw-fg);
-  background:var(--gw-bg); border:1px solid var(--gw-border); border-radius:8px; outline:none; }
-.dsh-gw-input:focus { border-color:var(--gw-accent); }
-.dsh-gw-input.mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
-.dsh-gw-actions { display:flex; gap:8px; margin-top:16px; align-items:center; }
-.dsh-gw-btn { border:1px solid var(--gw-border); background:transparent; color:var(--gw-fg);
-  border-radius:8px; padding:7px 14px; font-size:13px; cursor:pointer; }
-.dsh-gw-btn:hover { background:var(--gw-hover); }
-.dsh-gw-btn.primary { background:var(--gw-accent); border-color:var(--gw-accent); color:#fff; }
-.dsh-gw-btn.danger { color:var(--gw-err); }
-.dsh-gw-btn:disabled { opacity:0.5; cursor:default; }
-.dsh-gw-msg { flex:1; font-size:12px; text-align:right; white-space:pre-wrap; word-break:break-all; }
-.dsh-gw-msg.ok { color:var(--gw-ok); }
-.dsh-gw-msg.err { color:var(--gw-err); }
+.dsh-gw-item.active { background:var(--gw-bg); border-color:var(--gw-border);
+  box-shadow:0 1px 2px rgba(16,24,40,0.05), 0 2px 6px -2px rgba(16,24,40,0.06); }
+.dsh-gw-item .icon { width:32px; height:32px; flex:none; display:flex; align-items:center; justify-content:center;
+  border-radius:9px; background:var(--gw-bg); border:1px solid var(--gw-line); color:#4b5768; transition:color .14s, border-color .14s; }
+.dsh-gw-item.active .icon { color:var(--gw-accent); border-color:var(--gw-border); }
+[data-ds-dark-theme] .dsh-gw-item .icon { color:#aab4c4; }
+[data-ds-dark-theme] .dsh-gw-item.active .icon { color:var(--gw-accent); }
+.dsh-gw-item .meta { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.dsh-gw-item .name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13.5px; font-weight:550; color:var(--gw-fg); letter-spacing:-0.005em; }
+.dsh-gw-item .sub { display:flex; align-items:center; gap:6px; min-width:0; }
+.dsh-gw-item .dot { flex:none; width:6px; height:6px; border-radius:50%; background:#a3acb9; }
+.dsh-gw-item .dot.connected { background:#1f9d61; box-shadow:0 0 0 2.5px var(--gw-ok-soft); }
+.dsh-gw-item .dot.connecting, .dsh-gw-item .dot.manual { background:#d19a26; box-shadow:0 0 0 2.5px var(--gw-warn-soft); }
+.dsh-gw-item .dot.error { background:#e05252; box-shadow:0 0 0 2.5px var(--gw-err-soft); }
+.dsh-gw-item .dot.none { background:#a3acb9; }
+.dsh-gw-item .st { font-size:11px; color:var(--gw-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dsh-gw-item .dot.connected + .st { color:var(--gw-ok); }
+.dsh-gw-item .dot.error + .st { color:var(--gw-err); }
+.dsh-gw-item .dot.connecting + .st, .dsh-gw-item .dot.manual + .st { color:var(--gw-warn); }
+.dsh-gw-detail { flex:1; min-width:0; overflow-y:auto; padding:30px 36px 32px; }
+.dsh-gw-hero { display:flex; align-items:flex-start; gap:14px; margin-bottom:12px; }
+.dsh-gw-platform-icon { width:44px; height:44px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:13px;
+  color:var(--gw-accent); background:var(--gw-accent-soft); border:1px solid rgba(37,99,235,0.10); }
+[data-ds-dark-theme] .dsh-gw-platform-icon { border-color:rgba(122,167,255,0.18); }
+.dsh-gw-hero-text { min-width:0; padding-top:1px; }
+.dsh-gw-detail h3 { margin:0; font-size:20px; font-weight:650; letter-spacing:-0.02em; line-height:1.35; }
+.dsh-gw-detail .hint { color:var(--gw-muted); font-size:12.5px; line-height:1.65; margin:3px 0 0; max-width:480px; }
+.dsh-gw-status { display:inline-flex; align-items:center; gap:7px; padding:4px 11px 4px 10px; border-radius:999px; font-size:11.5px; font-weight:550; margin:0 0 22px 58px; max-width:calc(100% - 58px); overflow-wrap:anywhere; }
+.dsh-gw-status::before { content:""; width:6px; height:6px; flex:none; border-radius:50%; background:currentColor; }
+.dsh-gw-status.connected { background:var(--gw-ok-soft); color:var(--gw-ok); }
+.dsh-gw-status.connecting, .dsh-gw-status.manual { background:var(--gw-warn-soft); color:var(--gw-warn); }
+.dsh-gw-status.error { background:var(--gw-err-soft); color:var(--gw-err); }
+.dsh-gw-status.none { background:var(--gw-panel-strong); color:var(--gw-muted); }
+.dsh-gw-field { margin-bottom:16px; max-width:480px; }
+.dsh-gw-field label { display:block; font-size:12px; font-weight:550; color:#495569; margin-bottom:6px; letter-spacing:0.005em; }
+[data-ds-dark-theme] .dsh-gw-field label { color:#aab4c4; }
+.dsh-gw-input { width:100%; height:40px; padding:8px 12px; font-size:13px; color:var(--gw-fg); background:var(--gw-bg);
+  border:1px solid var(--gw-border); border-radius:10px; outline:none; box-shadow:0 1px 1px rgba(16,24,40,0.03);
+  transition:border-color .15s, box-shadow .15s; }
+.dsh-gw-input::placeholder { color:var(--gw-subtle); }
+.dsh-gw-input:hover { border-color:rgba(23,34,59,0.2); }
+[data-ds-dark-theme] .dsh-gw-input:hover { border-color:rgba(255,255,255,0.2); }
+.dsh-gw-input:focus { border-color:var(--gw-accent); box-shadow:0 0 0 3.5px var(--gw-accent-soft); }
+.dsh-gw-input.mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; letter-spacing:0.005em; }
+.dsh-gw-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:24px; align-items:center; max-width:480px; }
+.dsh-gw-btn { height:36px; border:1px solid var(--gw-border); background:var(--gw-bg); color:var(--gw-fg); border-radius:9px; padding:0 15px;
+  font-size:12.5px; font-weight:550; cursor:pointer; transition:background .14s, border-color .14s, box-shadow .14s, transform .08s;
+  box-shadow:0 1px 2px rgba(16,24,40,0.04); white-space:nowrap; }
+.dsh-gw-btn:hover { background:var(--gw-hover); border-color:rgba(23,34,59,0.18); }
+.dsh-gw-btn:active { transform:translateY(0.5px); }
+.dsh-gw-btn.primary { background:#1b2535; border-color:#1b2535; color:#fff; box-shadow:0 1px 2px rgba(16,24,40,0.12), inset 0 1px 0 rgba(255,255,255,0.10); }
+.dsh-gw-btn.primary:hover { background:#111a28; border-color:#111a28; }
+[data-ds-dark-theme] .dsh-gw-btn.primary { background:#e8ecf4; border-color:#e8ecf4; color:#141a24; }
+[data-ds-dark-theme] .dsh-gw-btn.primary:hover { background:#fff; border-color:#fff; }
+.dsh-gw-btn.danger { color:var(--gw-err); margin-left:auto; border-color:transparent; background:transparent; box-shadow:none; }
+.dsh-gw-btn.danger:hover { background:var(--gw-err-soft); border-color:transparent; }
+.dsh-gw-btn:disabled { opacity:0.48; cursor:default; transform:none; }
+.dsh-gw-msg { flex:1 1 100%; order:9; margin-top:4px; font-size:12px; line-height:1.55; white-space:pre-wrap; word-break:break-word; padding:8px 11px; border-radius:8px; }
+.dsh-gw-msg.ok { color:var(--gw-ok); background:var(--gw-ok-soft); }
+.dsh-gw-msg.err { color:var(--gw-err); background:var(--gw-err-soft); }
 .dsh-gw-detail-empty { color:var(--gw-muted); padding:40px; text-align:center; }
+.dsh-gw-test-result { margin-top:18px; }
+.dsh-gw-test-result label { color:var(--gw-muted); font-weight:500; }
+.dsh-gw-wechat { max-width:480px; margin-bottom:18px; }
+.dsh-gw-wechat-bar { display:flex; gap:10px; align-items:center; margin-bottom:12px; }
+.dsh-gw-wechat-status { font-size:12px; color:var(--gw-accent); font-weight:550; }
+.dsh-gw-qr { padding:16px; background:var(--gw-panel); border:1px solid var(--gw-line); border-radius:14px; display:inline-flex; flex-direction:column; align-items:center; gap:10px; }
+.dsh-gw-qr-img { width:190px; height:190px; border-radius:8px; background:#fff; padding:5px; }
+.dsh-gw-qr-hint { font-size:12px; color:var(--gw-muted); }
+.dsh-gw-list::-webkit-scrollbar, .dsh-gw-detail::-webkit-scrollbar { width:8px; }
+.dsh-gw-list::-webkit-scrollbar-thumb, .dsh-gw-detail::-webkit-scrollbar-thumb { background:rgba(128,138,155,0.25); border-radius:8px; border:2px solid transparent; background-clip:padding-box; }
+.dsh-gw-list::-webkit-scrollbar-track, .dsh-gw-detail::-webkit-scrollbar-track { background:transparent; }
+@media (max-width:720px) {
+  .dsh-gw { padding:12px; } .dsh-gw-page { width:100%; height:94vh; border-radius:16px; }
+  .dsh-gw-list { width:190px; padding:10px 8px; } .dsh-gw-detail { padding:22px 20px; }
+  .dsh-gw-head { padding:16px 16px 14px; } .dsh-gw-brand-text span { display:none; }
+}
 `
 
 let styleInjected = false
@@ -259,7 +318,13 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
     <div className="dsh-gw" onClick={onClose}>
       <div className="dsh-gw-page" onClick={(event) => event.stopPropagation()}>
         <div className="dsh-gw-head">
-          <span><InboxIcon size={16} /> {t('gateway.title')}</span>
+          <span className="dsh-gw-brand">
+            <span className="dsh-gw-brand-icon"><InboxIcon size={18} /></span>
+            <span className="dsh-gw-brand-text">
+              <strong>{t('gateway.title')}</strong>
+              <span>{t('gateway.subtitle')}</span>
+            </span>
+          </span>
           <span className="spacer" />
           <button type="button" className="dsh-gw-close" title={t('gateway.close')} onClick={onClose}>
             <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor"
@@ -270,19 +335,22 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
         </div>
         <div className="dsh-gw-body">
           <div className="dsh-gw-list">
+            <div className="dsh-gw-list-label">{t('gateway.platforms')}</div>
             {view === null
               ? null
               : view.platforms.map((def) => {
                   const st = view.status[def.id]
                   const state = st?.state ?? 'none'
                   return (
-                    <div key={def.id}
+                    <div key={def.id} role="button" tabIndex={0} aria-pressed={def.id === selected}
                       className={`dsh-gw-item${def.id === selected ? ' active' : ''}`}
-                      onClick={() => select(def.id)}>
-                      <span className="icon">{createElement(PlatformIcon, { platform: def.id, size: 18 })}</span>
-                      <span className="name">{t(def.nameKey)}</span>
-                      <span className={`dot ${state}`} />
-                      <span className="st">{t(`gateway.status.${state}`)}</span>
+                      onClick={() => select(def.id)}
+                      onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(def.id) } }}>
+                      <span className="icon">{createElement(PlatformIcon, { platform: def.id, size: 17 })}</span>
+                      <span className="meta">
+                        <span className="name">{t(def.nameKey)}</span>
+                        <span className="sub"><span className={`dot ${state}`} /><span className="st">{t(`gateway.status.${state}`)}</span></span>
+                      </span>
                     </div>
                   )
                 })}
@@ -292,10 +360,15 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
               <div className="dsh-gw-detail-empty">…</div>
             ) : (
               <>
-                <h3>{createElement(PlatformIcon, { platform: selectedDef.id, size: 20 })} {t(selectedDef.nameKey)}</h3>
-                {selectedDef.hintKey !== undefined ? (
-                  <div className="hint">{t(selectedDef.hintKey)}</div>
-                ) : null}
+                <div className="dsh-gw-hero">
+                  <span className="dsh-gw-platform-icon">{createElement(PlatformIcon, { platform: selectedDef.id, size: 21 })}</span>
+                  <div className="dsh-gw-hero-text">
+                    <h3>{t(selectedDef.nameKey)}</h3>
+                    {selectedDef.hintKey !== undefined ? (
+                      <div className="hint">{t(selectedDef.hintKey)}</div>
+                    ) : null}
+                  </div>
+                </div>
                 {selectedStatus !== undefined ? (
                   <span className={`dsh-gw-status ${selectedStatus.state}`}>
                     {t(`gateway.status.${selectedStatus.state}`)}
@@ -312,8 +385,8 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
                 ) : null}
 
                 {selectedDef.id === 'wechat' ? (
-                  <div style={{ marginBottom: 18 }}>
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 12 }}>
+                  <div className="dsh-gw-wechat">
+                    <div className="dsh-gw-wechat-bar">
                       <button
                         type="button"
                         className="dsh-gw-btn primary"
@@ -323,31 +396,16 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
                         {wechatQrLoading ? '正在获取…' : t('gateway.wechat.getQr')}
                       </button>
                       {wechatScanStatus ? (
-                        <span style={{ fontSize: 12, color: 'var(--gw-accent)', fontWeight: 500 }}>
+                        <span className="dsh-gw-wechat-status">
                           {wechatScanStatus}
                         </span>
                       ) : null}
                     </div>
 
                     {wechatQr ? (
-                      <div
-                        style={{
-                          padding: 14,
-                          background: 'var(--gw-panel)',
-                          border: '1px solid var(--gw-border)',
-                          borderRadius: 10,
-                          display: 'inline-flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          gap: 10,
-                        }}
-                      >
-                        <img
-                          src={wechatQr.qrcodeUrl}
-                          alt="WeChat QR Code"
-                          style={{ width: 190, height: 190, borderRadius: 6, background: '#fff', padding: 4 }}
-                        />
-                        <div style={{ fontSize: 12, color: 'var(--gw-muted)' }}>{t('gateway.wechat.qrHint')}</div>
+                      <div className="dsh-gw-qr">
+                        <img className="dsh-gw-qr-img" src={wechatQr.qrcodeUrl} alt="WeChat QR Code" />
+                        <div className="dsh-gw-qr-hint">{t('gateway.wechat.qrHint')}</div>
                       </div>
                     ) : null}
                   </div>
@@ -396,10 +454,9 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
                 </div>
 
                 {testResult !== null ? (
-                  <div className="dsh-gw-field" style={{ marginTop: 14 }}>
+                  <div className="dsh-gw-field dsh-gw-test-result">
                     <label>{t('gateway.testing.result')}</label>
-                    <div className={`dsh-gw-msg ${testResult.ok ? 'ok' : 'err'}`}
-                      style={{ textAlign: 'left' }}>{testResult.detail}</div>
+                    <div className={`dsh-gw-msg ${testResult.ok ? 'ok' : 'err'}`}>{testResult.detail}</div>
                   </div>
                 ) : null}
               </>

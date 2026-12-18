@@ -13,6 +13,8 @@ type Dict = Record<string, string>
 const DICTS: Record<Lang, Dict> = {
   zh: {
     'gateway.title': '消息平台',
+    'gateway.subtitle': '连接常用消息渠道，让重要进展及时送达',
+    'gateway.platforms': '消息渠道',
     'gateway.open': '打开消息平台',
     'gateway.close': '关闭',
     'gateway.save': '保存',
@@ -102,6 +104,8 @@ const DICTS: Record<Lang, Dict> = {
   },
   en: {
     'gateway.title': 'Message platforms',
+    'gateway.subtitle': 'Connect your channels and keep important updates flowing',
+    'gateway.platforms': 'Channels',
     'gateway.open': 'Open message platforms',
     'gateway.close': 'Close',
     'gateway.save': 'Save',
@@ -181,6 +185,8 @@ const DICTS: Record<Lang, Dict> = {
   },
   es: {
     'gateway.title': 'Plataformas de mensajería',
+    'gateway.subtitle': 'Conecta tus canales y mantén las novedades al día',
+    'gateway.platforms': 'Canales',
     'gateway.open': 'Abrir plataformas de mensajería',
     'gateway.close': 'Cerrar',
     'gateway.save': 'Guardar',
