@@ -1,6 +1,6 @@
 /** 脱敏 / MIME 解析 / 配置默认值等纯函数的单元测试（离线）。 */
 import { readFileSync } from 'node:fs'
-import { sanitizeSecrets, sanitizeFilename, parseBodyStructure, flattenParts, decodeBody, Config, MessageGatewayService } from '../lib/index.js'
+import { sanitizeSecrets, sanitizeFilename, parseBodyStructure, flattenParts, decodeBody, Config, MessageGatewayService, filterPlatforms } from '../lib/index.js'
 
 let failures = 0
 function check(name, ok, extra = '') {
@@ -71,8 +71,27 @@ check('全部未连接返回空数组', Array.isArray(idlePlatforms) && idlePlat
 const emailOnly = MessageGatewayService.prototype.pushablePlatforms.call({ manager: mkManager({ email: 'connected' }) })
 check('仅邮件已连接时返回 email', JSON.stringify(emailOnly) === JSON.stringify(['email']))
 
+console.log('filterPlatforms')
+const searchable = [
+  { id: 'telegram', name: 'Telegram', hint: 'Bot Token', status: '未配置' },
+  { id: 'wechat', name: '微信智能机器人', hint: '扫码登录', status: '已连接' },
+  { id: 'wecom-aibot', name: '企业微信 · 智能机器人', hint: 'Bot ID + Secret', status: '未配置' },
+]
+const emptyResult = filterPlatforms(searchable, '')
+check('空查询返回全部（新数组）', emptyResult.length === 3 && emptyResult !== searchable)
+check('纯空白查询视为无筛选', filterPlatforms(searchable, '   ').length === 3)
+check('大小写不敏感匹配名称', filterPlatforms(searchable, 'TELEGRAM').length === 1 && filterPlatforms(searchable, 'telegram')[0].id === 'telegram')
+check('全角输入经 NFKC 也能匹配', filterPlatforms(searchable, 'ｔｅｌｅｇｒａｍ').length === 1)
+check('多关键词 AND：微信 + 已连接 只命中微信智能机器人', JSON.stringify(filterPlatforms(searchable, '微信 已连接').map((x) => x.id)) === '["wechat"]')
+check('按状态文案搜索', JSON.stringify(filterPlatforms(searchable, '未配置').map((x) => x.id)) === '["telegram","wecom-aibot"]')
+check('按平台 id 别名搜索（wecom-aibot）', JSON.stringify(filterPlatforms(searchable, 'wecom-aibot').map((x) => x.id)) === '["wecom-aibot"]')
+check('按提示文案搜索（Bot Token）', filterPlatforms(searchable, 'bot token').map((x) => x.id).join(',') === 'telegram')
+check('无匹配返回空数组', filterPlatforms(searchable, '不存在的平台xyz').length === 0)
+check('异常查询值（undefined / 超长）安全降级', filterPlatforms(searchable, undefined).length === 3 && filterPlatforms(searchable, 'x'.repeat(500)).length === 0)
+
 const clientBundle = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
 check('客户端构建产物在弹窗根节点隔离 wheel 冒泡（修复列表无法滚动）', clientBundle.includes('wheel') && clientBundle.includes('stopPropagation'))
+check('客户端构建包含渠道搜索框与空状态', clientBundle.includes('dsh-gw-search') && clientBundle.includes('gateway.search.placeholder') && clientBundle.includes('gateway.search.empty'))
 
 if (failures > 0) { console.error('\n❌ ' + failures + ' 项失败'); process.exit(1) }
 console.log('\n🎉 helpers 单元测试全部通过')

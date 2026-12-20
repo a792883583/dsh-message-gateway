@@ -9,6 +9,7 @@ A message-platform gateway plugin for the DSH Web GUI: a "Message platforms" ent
 ## Features
 
 - **Sidebar entry**: a "📮 Message platforms" icon button in the sidebar's "Workspaces" row, **immediately left of the search icon** (in line with the official search / view / add buttons), opens the full-screen manager (close with ESC or by clicking the backdrop)
+- **Channel search & status filter (new in v0.1.45)**: a persistent search box at the top of the channel list (pinned while scrolling) filters in real time by name, platform id, hint or status (e.g. Connected / Not configured). Matching is case- and full-width-insensitive, and space-separated keywords use AND (e.g. "wechat connected"). Results start from the top while searching; no matches show an empty state with a Clear search button. ESC clears the search first and keeps focus in the input, and only closes the dialog on a second press.
 - **Refined manager UI (v0.1.42)**: the modal now uses a frosted backdrop and a 20px rounded panel, a branded header with icon and subtitle, a card-style channel list with icon tiles and two-line status rows, and a detail pane with platform icon, description and pill status badge. Inputs and buttons share rounded corners, focus rings and hover transitions, with dark-theme and narrow-screen support.
 - **Multi-platform connectors**: Telegram / Discord / QQ bot / WeCom / WeCom AI bot / WeChat (external Wechaty gateway) / WeChat Official Account / WhatsApp / Email / DingTalk / Feishu / Bark / ServerChan / Webhooks
   - **WeCom AI bot**: fill in `botId + secret` to establish an official SDK WebSocket connection; supports streaming replies, media upload, and **proactive image/file push**
@@ -127,7 +128,7 @@ npm run typecheck
 npm test
 ```
 
-Four offline suites: `smoke-test.mjs` (bridge pipeline / commands / per-platform protocols), `ai-config-tools-test.mjs` (the `message_gateway_*` AI tools, happy and error paths), `gateway-routes-test.mjs` (`/gateway` route integration under a fake webServer: save / list / test / send / push / webhook signatures), and `helpers-test.mjs` (secret masking, BODYSTRUCTURE and attachment parsing, config defaults). 169 assertions in total. Tests point HOME at a temp dir, never read or write your real `~/.dsh/gateway.json`, and do not use the network. CI: `.github/workflows/test.yml`.
+Four offline suites: `smoke-test.mjs` (bridge pipeline / commands / per-platform protocols), `ai-config-tools-test.mjs` (the `message_gateway_*` AI tools, happy and error paths), `gateway-routes-test.mjs` (`/gateway` route integration under a fake webServer: save / list / test / send / push / webhook signatures), and `helpers-test.mjs` (secret masking, BODYSTRUCTURE and attachment parsing, config defaults). 184 assertions in total. Tests point HOME at a temp dir, never read or write your real `~/.dsh/gateway.json`, and do not use the network. CI: `.github/workflows/test.yml`.
 
 
 ## Feedback

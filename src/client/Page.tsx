@@ -6,6 +6,7 @@
 
 import { createElement, useCallback, useEffect, useRef, useState } from 'react'
 import type { GatewayView, PlatformDef, PlatformStatus } from '../core/types.ts'
+import { filterPlatforms } from '../core/platform-filter.ts'
 import type { GatewayApi } from './api.ts'
 import { useT } from './i18n.ts'
 import { InboxIcon, PlatformIcon } from './icons.tsx'
@@ -55,6 +56,21 @@ const STYLE = `
 .dsh-gw-list { width:260px; flex:none; background:var(--gw-panel); border-right:1px solid var(--gw-line); overscroll-behavior:contain;
   overflow-y:auto; padding:14px 10px 16px; display:flex; flex-direction:column; gap:2px; }
 .dsh-gw-list-label { padding:2px 12px 8px; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--gw-subtle); }
+.dsh-gw-search { position:sticky; top:-14px; z-index:2; margin:-14px -10px 0; padding:14px 12px 8px; background:var(--gw-panel); }
+.dsh-gw-search-box { position:relative; }
+.dsh-gw-search .ic { position:absolute; left:10px; top:50%; width:14px; height:14px; transform:translateY(-50%); color:var(--gw-subtle); pointer-events:none; }
+.dsh-gw-search input { width:100%; height:32px; padding:0 30px; font-size:12.5px; color:var(--gw-fg); background:var(--gw-bg);
+  border:1px solid var(--gw-border); border-radius:9px; outline:none; transition:border-color .15s, box-shadow .15s; }
+.dsh-gw-search input::placeholder { color:var(--gw-subtle); }
+.dsh-gw-search input:hover { border-color:rgba(23,34,59,0.2); }
+[data-ds-dark-theme] .dsh-gw-search input:hover { border-color:rgba(255,255,255,0.2); }
+.dsh-gw-search input:focus { border-color:var(--gw-accent); box-shadow:0 0 0 3px var(--gw-accent-soft); }
+.dsh-gw-search-clear { position:absolute; right:5px; top:50%; width:22px; height:22px; transform:translateY(-50%); border:none; border-radius:7px;
+  background:transparent; color:var(--gw-muted); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
+.dsh-gw-search-clear:hover { background:var(--gw-hover); color:var(--gw-fg); }
+.dsh-gw-search-clear:focus-visible { outline:2px solid var(--gw-accent); outline-offset:1px; }
+.dsh-gw-search-empty { display:flex; flex-direction:column; align-items:center; gap:9px; padding:26px 10px 20px; color:var(--gw-muted); font-size:12px; text-align:center; }
+.dsh-gw-search-empty .dsh-gw-btn { height:30px; padding:0 12px; font-size:12px; }
 .dsh-gw-item { display:flex; align-items:center; gap:11px; padding:9px 11px; border-radius:11px; cursor:pointer;
   border:1px solid transparent; transition:background .14s, border-color .14s, box-shadow .14s; }
 .dsh-gw-item:hover { background:var(--gw-hover); }
@@ -153,6 +169,7 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
   const t = useT()
   const [view, setView] = useState<GatewayView | null>(null)
   const [selected, setSelected] = useState<string>('telegram')
+  const [query, setQuery] = useState('')
   const [form, setForm] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; kind: 'ok' | 'err' } | null>(null)
@@ -163,6 +180,7 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
   const [wechatScanStatus, setWechatScanStatus] = useState<string | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
   const userPickedRef = useRef(false)
   const autoPickedRef = useRef(false)
 
@@ -209,22 +227,30 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
     setWechatScanStatus(null)
   }, [view, selected])
 
-  // 切换平台或自动选中后，把选中项滚到可视范围，避免列表停在远处看不到当前项。
+  // 启用搜索时从结果顶部展示；否则把当前选中项滚入视野。
   useEffect(() => {
     const list = listRef.current
     if (list === null) return
+    if (query !== '') { list.scrollTop = 0; return }
     const active = list.querySelector<HTMLElement>('.dsh-gw-item.active')
     active?.scrollIntoView({ block: 'nearest' })
-  }, [selected])
+  }, [selected, query])
 
-  // ESC 关闭。
+  // 有搜索词时 ESC 先清空并回到搜索框，再按一次才关闭弹窗。
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose()
+      if (event.key !== 'Escape' || event.isComposing) return
+      if (query !== '') {
+        event.preventDefault()
+        setQuery('')
+        searchRef.current?.focus()
+        return
+      }
+      onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, query])
 
   ensureStyle()
 
@@ -350,6 +376,11 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
 
   const selectedDef = defOf(selected)
   const selectedStatus = statusOf(selected)
+  const platformItems = view === null ? [] : view.platforms.map((def) => {
+    const state = view.status[def.id]?.state ?? 'none'
+    return { id: def.id, name: t(def.nameKey), hint: def.hintKey !== undefined ? t(def.hintKey) : '', status: t(`gateway.status.${state}`), def, state }
+  })
+  const visiblePlatforms = filterPlatforms(platformItems, query)
 
   return (
     <div className="dsh-gw" ref={rootRef} onClick={onClose}>
@@ -372,12 +403,31 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
         </div>
         <div className="dsh-gw-body">
           <div className="dsh-gw-list" ref={listRef}>
+            <div className="dsh-gw-search">
+              <div className="dsh-gw-search-box">
+                <svg className="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.4" /><path d="M10.3 10.3L14 14" />
+                </svg>
+                <input ref={searchRef} type="text" role="searchbox" maxLength={64} value={query}
+                  placeholder={t('gateway.search.placeholder')} aria-label={t('gateway.search.label')}
+                  onChange={(event) => setQuery(event.target.value)} />
+                {query !== '' ? (
+                  <button type="button" className="dsh-gw-search-clear" title={t('gateway.search.clear')} aria-label={t('gateway.search.clear')}
+                    onClick={() => { setQuery(''); searchRef.current?.focus() }}>
+                    <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+                  </button>
+                ) : null}
+              </div>
+            </div>
             <div className="dsh-gw-list-label">{t('gateway.platforms')}</div>
             {view === null
               ? null
-              : view.platforms.map((def) => {
-                  const st = view.status[def.id]
-                  const state = st?.state ?? 'none'
+              : visiblePlatforms.length === 0 ? (
+                  <div className="dsh-gw-search-empty" role="status">
+                    <span>{t('gateway.search.empty')}</span>
+                    <button type="button" className="dsh-gw-btn" onClick={() => { setQuery(''); searchRef.current?.focus() }}>{t('gateway.search.clear')}</button>
+                  </div>
+                ) : visiblePlatforms.map(({ def, state }) => {
                   return (
                     <div key={def.id} role="button" tabIndex={0} aria-pressed={def.id === selected}
                       className={`dsh-gw-item${def.id === selected ? ' active' : ''}`}
