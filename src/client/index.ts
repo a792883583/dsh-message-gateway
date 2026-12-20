@@ -136,7 +136,8 @@ function GatewayApp(props: { api: GatewayApi }): React.ReactElement {
         document.body,
       )
       : null,
-    open ? createElement(GatewayPage, { api, onClose: close }) : null,
+    // 挂到 body：DSH 在窄窗口/侧栏收起时会平移并裁剪侧栏祖先，留在侧栏内会导致全屏弹窗被截断。
+    open ? createPortal(createElement(GatewayPage, { api, onClose: close }), document.body) : null,
   )
 }
 

@@ -2,6 +2,12 @@
 
 本文件记录 `dsh-message-gateway` 的版本变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.46] - 2026-12-20
+
+### Fixed
+
+- **窄窗口 / 侧栏收起时管理弹窗被挤压裁切**：此前 `GatewayPage` 直接渲染在侧栏工作区行内，DSH 在小视口下平移/裁剪侧栏祖先，`position:fixed` 弹窗的包含块也变为侧栏宽度——720×800 实测弹窗只剩 280px 宽且中心跑到屏幕外，搜索框被截断。现改为 `createPortal` 挂载到 `document.body`，脱离侧栏变换与 overflow 裁剪；窄视口重新实测弹窗全宽正常、搜索框完整、内容可滚动。
+
 ## [0.1.45] - 2026-12-20
 
 ### Added
