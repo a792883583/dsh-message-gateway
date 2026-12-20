@@ -2,6 +2,12 @@
 
 本文件记录 `dsh-message-gateway` 的版本变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.47] - 2026-12-20
+
+### Fixed
+
+- **窄屏 720px 下搜索框横向溢出 2px**：移动端列表 padding 收窄为 8px，但 sticky 搜索框仍沿用 -10px 负外边距，产生隐藏横向滚动区（`scrollWidth - clientWidth = 2`）。移动端媒体查询改为 `top:-10px; margin:-10px -8px 0; padding:10px 8px 8px`，实测 `overflowX = 0`，搜索框上下与列表对齐。
+
 ## [0.1.46] - 2026-12-20
 
 ### Fixed
