@@ -73,6 +73,8 @@ Un plugin de pasarela de mensajería para la GUI web de DSH: una entrada "Plataf
 dsh plugin --profile web add dsh-message-gateway
 ```
 
+Compatible con DSH 0.1.0-rc.6 hasta 0.3.x (incluido 0.3.0-rc.4); las fuentes de mensajes entrantes usan el formato de sesión v4 de DSH 0.3.
+
 Reinicie `dsh web`: el botón de icono "📮 Plataformas de mensajería" aparece en la fila "Espacios de trabajo" de la barra lateral, justo a la izquierda del icono de búsqueda. Abra la página, elija una plataforma, complete las credenciales y haga clic en **Guardar** — para el Bot de IA de WeCom, guardar `botId + secret` establece el puente persistente de inmediato y puede chatear con el bot en WeCom al momento (igual que en la web: sesiones por chat + compresión automática de contexto).
 
 ## Configuración

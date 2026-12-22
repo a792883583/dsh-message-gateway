@@ -28,6 +28,9 @@ function emit(name, payload) {
   for (const fn of listeners.get(name) ?? []) fn(payload)
 }
 
+// 记录交给 Agent 的入站消息，按 DSH 0.3 的 v4 格式校验来源。
+const sentMessages = []
+
 // ---------- 假 agent / session ----------
 function makeFakeAgent() {
   const events = []
@@ -42,6 +45,7 @@ function makeFakeAgent() {
   const agent = {
     session,
     send(message) {
+      sentMessages.push(message)
       events.push({ type: 'user/message', seq: session.seq++, data: { message } })
       // 0.2：流式增量是瞬态帧，不进会话日志；日志里只有定稿消息与 turn/end。
       setTimeout(() => {
@@ -129,6 +133,23 @@ await new Promise((r) => setTimeout(r, 600))
 check('流式推送（chunk 累积）', streams.some((s) => s.content.includes('你好') && !s.finish))
 check('定稿推送（finish，全量内容）', streams.some((s) => s.finish && s.content === '你好，我是助手'))
 check('ack+流式+定稿 均推送', streams.length >= 3, `streams=${streams.length}`)
+check(
+  '统一入站 source 为 DSH 0.3 生产者自有 kind（非已移除的 plugin）',
+  sentMessages.length > 0 && sentMessages.every((m) => m.source?.kind === 'plugin:dsh-message-gateway' && m.source?.form === 'relay'),
+  JSON.stringify(sentMessages[0]?.source),
+)
+
+// ---------- 2.5 Webhook 同步请求使用同一合规来源 ----------
+console.log('\n[2.5] Webhook 同步请求来源兼容')
+const beforeWebhook = sentMessages.length
+const webhookReply = await manager.sendAndWait('webhook 兼容测试')
+check('sendAndWait 收到 Agent 回复', webhookReply.ok === true && webhookReply.reply === '你好，我是助手', JSON.stringify(webhookReply))
+const webhookSent = sentMessages[beforeWebhook]
+check(
+  'sendAndWait source 同样为 DSH 0.3 生产者自有 kind',
+  webhookSent?.source?.kind === 'plugin:dsh-message-gateway' && webhookSent?.source?.form === 'relay',
+  JSON.stringify(webhookSent?.source),
+)
 
 // ---------- 3. /new 重置会话 ----------
 console.log('\n[3] /new 新会话')

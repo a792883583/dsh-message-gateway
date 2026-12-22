@@ -73,6 +73,8 @@ A message-platform gateway plugin for the DSH Web GUI: a "Message platforms" ent
 dsh plugin --profile web add dsh-message-gateway
 ```
 
+Compatible with DSH 0.1.0-rc.6 through 0.3.x (including 0.3.0-rc.4); inbound message sources use the DSH 0.3 v4 session format.
+
 Restart `dsh web` — the "📮 Message platforms" icon button appears in the sidebar's "Workspaces" row, just left of the search icon. Open the page, pick a platform, fill in credentials and click **Save** — for the WeCom AI bot, saving `botId + secret` establishes the persistent bridge immediately and you can chat with the bot in WeCom right away (same as web: per-chat sessions + automatic context compression).
 
 ## Config

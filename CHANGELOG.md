@@ -2,6 +2,13 @@
 
 本文件记录 `dsh-message-gateway` 的版本变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.48] - 2026-12-22
+
+### Fixed
+
+- **DSH 0.3.0-rc.4 下所有平台消息被静默拒绝**：入站消息仍使用旧 `source.kind = 'plugin'` 包装，DSH 0.3 的 v4 会话格式在线路请求前直接报 `format v4 message requires a producer-owned source kind`，Agent 轮次瞬间结束且不产出任何回复。统一入站入口 `handleExternalMessage`（微信 iLink / 企业微信 / Telegram / Discord / QQ / Email / 飞书 / 钉钉 / WhatsApp 等）与 Webhook 同步入口 `sendAndWait` 均改为生产者自有 `kind = 'plugin:dsh-message-gateway'`（保留 `form = 'relay'`）；兼容旧版 DSH 的协议边界不变。
+- **DSH peer 依赖范围未覆盖 0.3.x**：`@deepseek-ai/dsh-agent / dsh-client-locale / dsh-host-webserver / dsh-llm / dsh-session / dsh-tools` 的 peer 上限从 `<0.3.0` 放宽到 `<0.4.0`。
+- 回归测试新增统一入站 `handleExternalMessage` 与同步 `sendAndWait` 的 source kind 断言；验证 0.3.0-rc.4 隔离环境端到端：Webhook 同步请求返回 `FAKE_REPLY_OK`，WhatsApp 回调入站触发流式推送并定稿。
 ## [0.1.47] - 2026-12-20
 
 ### Fixed

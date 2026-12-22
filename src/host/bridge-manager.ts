@@ -29,10 +29,10 @@ import { WechatIlinkBridge, type WechatIlinkCred } from './wechat-ilink-bridge.t
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import type { IncomingAttachment } from './incoming.ts'
 
-// 0.2 起消息来源不再有内建 plugin kind，由生产者自行声明。
+// DSH 0.3 的 v4 会话格式拒绝旧 plugin 包装，改用迁移后的生产者自有 kind。
 declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap {
-    plugin: { kind: 'plugin'; plugin: string; form: string }
+    'plugin:dsh-message-gateway': { kind: 'plugin:dsh-message-gateway'; form: string }
   }
 }
 
@@ -595,7 +595,7 @@ export class BridgeManager {
         id: MessageId(`dsh-gateway-${Date.now().toString(36)}`),
         role: 'user',
         content,
-        source: { kind: 'plugin', plugin: 'dsh-message-gateway', form: 'relay' },
+        source: { kind: 'plugin:dsh-message-gateway', form: 'relay' },
       }
       const session = agent.session
       const p: PendingReply = {
@@ -671,7 +671,7 @@ export class BridgeManager {
       id: MessageId(`dsh-gw-webhook-${Date.now().toString(36)}`),
       role: 'user',
       content: [{ type: 'text', text }],
-      source: { kind: 'plugin', plugin: 'dsh-message-gateway', form: 'relay' },
+      source: { kind: 'plugin:dsh-message-gateway', form: 'relay' },
     }
     return await new Promise<{ ok: boolean; reply: string }>((resolve) => {
       let settled = false
