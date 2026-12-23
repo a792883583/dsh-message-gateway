@@ -47,6 +47,25 @@ function makeFakeAgent() {
     send(message) {
       sentMessages.push(message)
       events.push({ type: 'user/message', seq: session.seq++, data: { message } })
+      const text = Array.isArray(message?.content)
+        ? message.content.filter((block) => block?.type === 'text').map((block) => block.text).join('\n')
+        : ''
+      if (text.includes('__TIMEOUT__')) return
+      if (text.includes('__FAIL__')) {
+        setTimeout(() => events.push({ type: 'turn/end', seq: session.seq++, data: { turn: 1, reason: { kind: 'error', error: { message: 'boom', code: 'UNKNOWN' } } } }), 20)
+        return
+      }
+      if (text.includes('__EMPTY__')) {
+        setTimeout(() => events.push({ type: 'turn/end', seq: session.seq++, data: { turn: 1, reason: { kind: 'completed' } } }), 20)
+        return
+      }
+      if (text.includes('__PARTIAL_FAIL__')) {
+        setTimeout(() => {
+          events.push({ type: 'assistant/message', seq: session.seq++, data: { message: { content: [{ type: 'text', text: '半段回答' }] } } })
+          events.push({ type: 'turn/end', seq: session.seq++, data: { turn: 1, reason: { kind: 'error', error: { message: 'boom', code: 'UNKNOWN' } } } })
+        }, 20)
+        return
+      }
       // 0.2：流式增量是瞬态帧，不进会话日志；日志里只有定稿消息与 turn/end。
       setTimeout(() => {
         const attemptId = 'attempt-1'
@@ -150,6 +169,53 @@ check(
   webhookSent?.source?.kind === 'plugin:dsh-message-gateway' && webhookSent?.source?.form === 'relay',
   JSON.stringify(webhookSent?.source),
 )
+
+// ---------- 2.6 失败、空回复、超时不再静默 ----------
+console.log('\n[2.6] 失败与超时可见反馈')
+const noAckStreams = []
+const noAckSink = { ack: false, stream: (_f, sid, content, finish) => noAckStreams.push({ sid, content, finish }) }
+
+await manager.handleExternalMessage({ key: 'wechat:fail-visible', frame: {}, sink: noAckSink, chatType: 'single' }, '触发失败 __FAIL__')
+await new Promise((r) => setTimeout(r, 650))
+const failFinal = noAckStreams.find((s) => s.finish)
+check('Agent 报错后立即向无回执平台发送本地化失败提示', failFinal?.content === '⚠️ 处理消息时出错了，请稍后重试', JSON.stringify(failFinal))
+
+noAckStreams.length = 0
+await manager.handleExternalMessage({ key: 'wechat:fail-visible', frame: {}, sink: noAckSink, chatType: 'single' }, '重试成功')
+await new Promise((r) => setTimeout(r, 650))
+check('失败后 pending 立即清理，同一聊天下一条不被 busy 阻塞', noAckStreams.some((s) => s.finish && s.content === '你好，我是助手'), JSON.stringify(noAckStreams.slice(-2)))
+
+noAckStreams.length = 0
+await manager.handleExternalMessage({ key: 'wechat:empty-visible', frame: {}, sink: noAckSink, chatType: 'single' }, '正常空回复 __EMPTY__')
+await new Promise((r) => setTimeout(r, 650))
+check('Agent 结束但无文本时立即提示，不等 90 秒超时', noAckStreams.some((s) => s.finish && s.content.includes('处理消息时出错了')), JSON.stringify(noAckStreams))
+
+noAckStreams.length = 0
+await manager.handleExternalMessage({ key: 'wechat:partial-visible', frame: {}, sink: noAckSink, chatType: 'single' }, '部分后失败 __PARTIAL_FAIL__')
+await new Promise((r) => setTimeout(r, 650))
+const partialFinal = noAckStreams.find((s) => s.finish)
+check('已有半段回答时保留正文并追加错误提示', partialFinal?.content.includes('半段回答') === true && partialFinal?.content.includes('处理消息时出错了') === true, JSON.stringify(partialFinal))
+
+const realSetTimeout = globalThis.setTimeout
+const capturedTimeouts = []
+globalThis.setTimeout = (fn, delay, ...args) => {
+  if (delay === 90 * 1000) capturedTimeouts.push(fn)
+  return realSetTimeout(fn, delay, ...args)
+}
+try {
+  await manager.handleExternalMessage({ key: 'wechat:timeout-visible', frame: {}, sink: noAckSink, chatType: 'single' }, '永远不返回 __TIMEOUT__')
+} finally {
+  globalThis.setTimeout = realSetTimeout
+}
+check('捕获到 90 秒兜底计时器', capturedTimeouts.length === 1, `captured=${capturedTimeouts.length}`)
+noAckStreams.length = 0
+for (const fn of capturedTimeouts) fn()
+await new Promise((r) => setTimeout(r, 50))
+check('90 秒无进展时无 ack 平台也会收到超时提示', noAckStreams.some((s) => s.finish && s.content.includes('回复超时了')), JSON.stringify(noAckStreams))
+
+const failStart = Date.now()
+const failureWebhook = await manager.sendAndWait('webhook __FAIL__', 3000)
+check('Webhook 同步请求在 Agent 报错时立即失败，不空等超时', failureWebhook.ok === false && failureWebhook.reply.includes('agent error') && Date.now() - failStart < 2000, JSON.stringify(failureWebhook))
 
 // ---------- 3. /new 重置会话 ----------
 console.log('\n[3] /new 新会话')

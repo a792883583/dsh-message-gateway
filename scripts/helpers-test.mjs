@@ -92,6 +92,7 @@ check('异常查询值（undefined / 超长）安全降级', filterPlatforms(sea
 const clientBundle = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
 check('客户端构建产物在弹窗根节点隔离 wheel 冒泡（修复列表无法滚动）', clientBundle.includes('wheel') && clientBundle.includes('stopPropagation'))
 check('客户端构建包含渠道搜索框与空状态', clientBundle.includes('dsh-gw-search') && clientBundle.includes('gateway.search.placeholder') && clientBundle.includes('gateway.search.empty'))
+check('客户端构建包含 dialog 语义与焦点管理', clientBundle.includes('aria-modal') && clientBundle.includes('getClientRects'))
 
 if (failures > 0) { console.error('\n❌ ' + failures + ' 项失败'); process.exit(1) }
 console.log('\n🎉 helpers 单元测试全部通过')

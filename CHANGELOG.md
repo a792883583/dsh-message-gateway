@@ -2,6 +2,13 @@
 
 本文件记录 `dsh-message-gateway` 的版本变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.49] - 2026-12-23
+
+### Fixed
+
+- **Agent 报错 / 空回复 / 超时不再静默**：`turn/end` 为 error / aborted、正常结束但无文本，或 90 秒无进展时，所有入站平台都会收到本地化的失败/超时提示，并立即清理 pending，避免同一聊天后续消息被「还在处理」挡住 90 秒；已产出的半段回复会保留并在结尾追加提示。Webhook 同步请求遇到 Agent 报错时立即返回 409/错误，不再空等到超时。
+- **消息平台弹窗的键盘焦点落到背后输入框**：补 `role=dialog` + `aria-modal`，打开时聚焦搜索框，Tab / Shift+Tab 焦点陷阱不逃出弹窗，关闭后把焦点还给触发按钮；关闭按钮补 `aria-label`。
+- 测试新增 Agent 报错、空回复、部分回复后报错、90 秒超时、Webhook 快速失败与客户端 dialog 构建断言；在 DSH 0.3.0-rc.4 隔离环境实测焦点/陷阱/ESC/滚轮滚动与搜索。
 ## [0.1.48] - 2026-12-22
 
 ### Fixed

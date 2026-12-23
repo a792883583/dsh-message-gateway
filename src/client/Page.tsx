@@ -182,8 +182,18 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
   const rootRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
   const userPickedRef = useRef(false)
   const autoPickedRef = useRef(false)
+
+  // 打开时把焦点移入搜索框，关闭后归还触发按钮，避免输入仍落在底层对话输入框。
+  useEffect(() => {
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    searchRef.current?.focus()
+    return () => {
+      if (openerRef.current?.isConnected) openerRef.current.focus()
+    }
+  }, [])
 
   // 弹窗 DOM 位于 DSH 侧栏滚动区域内，阻止 wheel 冒泡被官方滚动交接逻辑 preventDefault 吞掉。
   useEffect(() => {
@@ -240,6 +250,26 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
   // 有搜索词时 ESC 先清空并回到搜索框，再按一次才关闭弹窗。
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Tab') {
+        const root = rootRef.current
+        if (root !== null) {
+          const focusable = [...root.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+            .filter((el) => el.getClientRects().length > 0)
+          if (focusable.length > 0) {
+            const first = focusable[0]
+            const last = focusable[focusable.length - 1]
+            const active = document.activeElement
+            if (event.shiftKey && (active === first || !root.contains(active))) {
+              event.preventDefault()
+              last.focus()
+            } else if (!event.shiftKey && (active === last || !root.contains(active))) {
+              event.preventDefault()
+              first.focus()
+            }
+          }
+        }
+        return
+      }
       if (event.key !== 'Escape' || event.isComposing) return
       if (query !== '') {
         event.preventDefault()
@@ -385,7 +415,7 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
 
   return (
     <div className="dsh-gw" ref={rootRef} onClick={onClose}>
-      <div className="dsh-gw-page" onClick={(event) => event.stopPropagation()}>
+      <div className="dsh-gw-page" role="dialog" aria-modal="true" aria-label={t('gateway.title')} onClick={(event) => event.stopPropagation()}>
         <div className="dsh-gw-head">
           <span className="dsh-gw-brand">
             <span className="dsh-gw-brand-icon"><InboxIcon size={18} /></span>
@@ -395,7 +425,7 @@ export function GatewayPage(props: { api: GatewayApi; onClose: () => void }): Re
             </span>
           </span>
           <span className="spacer" />
-          <button type="button" className="dsh-gw-close" title={t('gateway.close')} onClick={onClose}>
+          <button type="button" className="dsh-gw-close" title={t('gateway.close')} aria-label={t('gateway.close')} onClick={onClose}>
             <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor"
               strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
               <path d="M3 3l10 10M13 3L3 13" />

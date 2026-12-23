@@ -11,7 +11,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { installModelSelection, type Agent, type AgentHandle, type AssistantStreamFrame } from '@deepseek-ai/dsh-agent'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { randomUUID } from 'node:crypto'
-import type { SessionEvent, UserMessage } from '@deepseek-ai/dsh-session'
+import type { SessionEvent, TurnEndReason, UserMessage } from '@deepseek-ai/dsh-session'
 import { MessageId } from '@deepseek-ai/dsh-llm'
 import type { TextMessage, WsFrame } from '@wecom/aibot-node-sdk'
 import type { StoredStatus } from './gateway-store.ts'
@@ -180,7 +180,7 @@ export class BridgeManager {
     p.fallback = setTimeout(() => {
       if (this.pendingMap.get(key) === p) {
         console.warn('[dsh-message-gateway] idle timeout (no events for 90s)', { key })
-        this.finishPending(key)
+        this.failPending(key, this.t('timeout'), 'idle timeout after 90s')
       }
     }, 90 * 1000)
     p.fallback.unref?.()
@@ -235,6 +235,7 @@ export class BridgeManager {
 
         // 3. 整个轮次所有步骤全部收敛执行结束
         if (event.type === 'turn/end') {
+          const reason = (event as SessionEvent<'turn/end'>).data?.reason
           if (p.currentStepBuffer.trim()) {
             if (!p.stepMessages.includes(p.currentStepBuffer.trim())) {
               p.stepMessages.push(p.currentStepBuffer.trim())
@@ -242,6 +243,14 @@ export class BridgeManager {
             p.currentStepBuffer = ''
           }
           p.buffer = p.stepMessages.filter(Boolean).join('\n\n')
+          if (reason?.kind === 'error') {
+            this.failPending(key, this.t('failed'), `${reason.error.code}: ${reason.error.message}`)
+            return
+          }
+          if (reason?.kind === 'aborted') {
+            this.failPending(key, this.t('failed'), `aborted: ${reason.reason.kind}`)
+            return
+          }
           if (p.buffer !== '') {
             console.log('[dsh-message-gateway] turn fully ended', { key, steps: p.stepMessages.length, totalLen: p.buffer.length })
             void this.pushStream(p, true)
@@ -249,6 +258,8 @@ export class BridgeManager {
             this.finishPending(key)
             return
           }
+          this.failPending(key, this.t('failed'), `turn ended without text (${reason?.kind ?? 'unknown'})`)
+          return
         }
       }
     } catch (err) {
@@ -259,6 +270,18 @@ export class BridgeManager {
   /** 流式推送：随轮询节奏（每 400ms 一次）全量更新，避免高频发送。 */
   private scheduleStream(p: PendingReply): void {
     void this.pushStream(p, false)
+  }
+
+  /** 用可见提示收尾失败/超时的回复，避免外部平台永久沉默。 */
+  private failPending(key: string, notice: string, detail: string): void {
+    const p = this.pendingMap.get(key)
+    if (p === undefined) return
+    const partial = p.buffer.trim()
+    p.buffer = partial === '' ? notice : `${partial}\n\n${notice}`
+    console.warn('[dsh-message-gateway] reply failed, notifying user', { key, detail: sanitizeSecrets(detail).slice(0, 240) })
+    this.pushStream(p, true)
+    void this.deliverHttp(p, p.pushed)
+    this.finishPending(key)
   }
 
   private pushStream(p: PendingReply, finish: boolean): void {
@@ -310,10 +333,6 @@ export class BridgeManager {
     this.pendingMap.delete(key)
     const pending = this.pendingBySession.get(p.sessionId)
     if (pending === p) this.pendingBySession.delete(p.sessionId)
-    // 只发过「正在处理…」但从未产出内容 → 以超时文案收尾流式消息并结束 finish=true。
-    if (p.ackSent && !p.pushed) {
-      void p.sink.stream(p.frame, p.streamId, this.t('timeout'), true)
-    }
   }
 
   /** 桥状态变化回调（供路由同步存储）。 */
@@ -647,7 +666,7 @@ export class BridgeManager {
       p.fallback = setTimeout(() => {
         if (this.pendingMap.get(id.key) === p) {
           console.warn('[dsh-message-gateway] initial idle timeout (90s silent)', { key: id.key })
-          this.finishPending(id.key)
+          this.failPending(id.key, this.t('timeout'), 'initial reply timeout after 90s')
         }
       }, 90 * 1000)
       p.fallback.unref?.()
@@ -703,6 +722,20 @@ export class BridgeManager {
               settle(true, reply)
               return
             }
+          }
+          if (event.type === 'turn/end') {
+            const reason = (event as SessionEvent<'turn/end'>).data?.reason
+            if (reason?.kind === 'error') {
+              console.warn('[dsh-message-gateway] webhook agent error', { code: reason.error.code, message: sanitizeSecrets(reason.error.message).slice(0, 240) })
+              settle(false, `agent error: ${reason.error.code}`)
+              return
+            }
+            if (reason?.kind === 'aborted') {
+              settle(false, `agent aborted the turn (${reason.reason.kind})`)
+              return
+            }
+            settle(false, `agent ended without a reply (${reason?.kind ?? 'unknown'})`)
+            return
           }
         }
       }, 400)
