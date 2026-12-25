@@ -181,14 +181,25 @@ const failFinal = noAckStreams.find((s) => s.finish)
 check('Agent 报错后立即向无回执平台发送本地化失败提示', failFinal?.content === '⚠️ 处理消息时出错了，请稍后重试', JSON.stringify(failFinal))
 
 noAckStreams.length = 0
+await manager.handleExternalMessage({ key: 'wechat:fail-visible', frame: {}, sink: noAckSink, chatType: 'single' }, '/status')
+const statusAfterFail = noAckStreams.find((s) => s.finish)?.content ?? ''
+check('/status 显示本聊天最近失败类型且不泄露原始错误', statusAfterFail.includes('最近回复失败') && statusAfterFail.includes('Agent 报错') && !statusAfterFail.includes('boom'), JSON.stringify(statusAfterFail))
+
+noAckStreams.length = 0
 await manager.handleExternalMessage({ key: 'wechat:fail-visible', frame: {}, sink: noAckSink, chatType: 'single' }, '重试成功')
 await new Promise((r) => setTimeout(r, 650))
 check('失败后 pending 立即清理，同一聊天下一条不被 busy 阻塞', noAckStreams.some((s) => s.finish && s.content === '你好，我是助手'), JSON.stringify(noAckStreams.slice(-2)))
+noAckStreams.length = 0
+await manager.handleExternalMessage({ key: 'wechat:fail-visible', frame: {}, sink: noAckSink, chatType: 'single' }, '/status')
+check('成功回复后 /status 清除过期的失败标记', (noAckStreams.find((s) => s.finish)?.content ?? '').includes('最近回复失败: 无'), JSON.stringify(noAckStreams))
 
 noAckStreams.length = 0
 await manager.handleExternalMessage({ key: 'wechat:empty-visible', frame: {}, sink: noAckSink, chatType: 'single' }, '正常空回复 __EMPTY__')
 await new Promise((r) => setTimeout(r, 650))
 check('Agent 结束但无文本时立即提示，不等 90 秒超时', noAckStreams.some((s) => s.finish && s.content.includes('处理消息时出错了')), JSON.stringify(noAckStreams))
+noAckStreams.length = 0
+await manager.handleExternalMessage({ key: 'wechat:empty-visible', frame: {}, sink: noAckSink, chatType: 'single' }, '/status')
+check('/status 记录空回复类型', (noAckStreams.find((s) => s.finish)?.content ?? '').includes('未返回文本'), JSON.stringify(noAckStreams))
 
 noAckStreams.length = 0
 await manager.handleExternalMessage({ key: 'wechat:partial-visible', frame: {}, sink: noAckSink, chatType: 'single' }, '部分后失败 __PARTIAL_FAIL__')
@@ -212,6 +223,9 @@ noAckStreams.length = 0
 for (const fn of capturedTimeouts) fn()
 await new Promise((r) => setTimeout(r, 50))
 check('90 秒无进展时无 ack 平台也会收到超时提示', noAckStreams.some((s) => s.finish && s.content.includes('回复超时了')), JSON.stringify(noAckStreams))
+noAckStreams.length = 0
+await manager.handleExternalMessage({ key: 'wechat:timeout-visible', frame: {}, sink: noAckSink, chatType: 'single' }, '/status')
+check('/status 记录超时类型', (noAckStreams.find((s) => s.finish)?.content ?? '').includes('回复超时'), JSON.stringify(noAckStreams))
 
 const failStart = Date.now()
 const failureWebhook = await manager.sendAndWait('webhook __FAIL__', 3000)

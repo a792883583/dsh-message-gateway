@@ -39,6 +39,12 @@ declare module '@deepseek-ai/dsh-llm' {
 /** 每个聊天最多保留的独立会话数（超出后淘汰最早创建的，释放上下文）。 */
 const DEFAULT_MAX_CHAT_AGENTS = 40
 
+type ReplyFailureKind = 'error' | 'aborted' | 'empty' | 'timeout'
+const REPLY_FAILURE_KEYS: Record<ReplyFailureKind, string> = {
+  error: 'failKindError', aborted: 'failKindAborted', empty: 'failKindEmpty', timeout: 'failKindTimeout',
+}
+interface ReplyFailure { at: number; kind: ReplyFailureKind }
+
 /**
  * 运行时附件存储服务（宿主 @deepseek-ai/dsh-attachment 0.1.x）的鸭子类型。
  * 注意：本插件 node_modules 里的 dsh-attachment 是 0.1.0-rc.6（没有 saveFile /
@@ -130,6 +136,8 @@ export class BridgeManager {
   private awaiting: { resolve: (reply: string) => void } | null = null
   /** 各聊天的独立 agent 会话（key = 平台:chatKey；webhook 固定 'webhook'）。 */
   private agents = new Map<string, { agent: Agent; dispose: () => Promise<void> }>()
+  /** 每个聊天最近一次回复失败（仅时间与类型，不含原始错误内容）。 */
+  private lastFailures = new Map<string, ReplyFailure>()
   private disposed = false
 
   constructor(
@@ -180,7 +188,7 @@ export class BridgeManager {
     p.fallback = setTimeout(() => {
       if (this.pendingMap.get(key) === p) {
         console.warn('[dsh-message-gateway] idle timeout (no events for 90s)', { key })
-        this.failPending(key, this.t('timeout'), 'idle timeout after 90s')
+        this.failPending(key, 'timeout', this.t('timeout'), 'idle timeout after 90s')
       }
     }, 90 * 1000)
     p.fallback.unref?.()
@@ -244,21 +252,22 @@ export class BridgeManager {
           }
           p.buffer = p.stepMessages.filter(Boolean).join('\n\n')
           if (reason?.kind === 'error') {
-            this.failPending(key, this.t('failed'), `${reason.error.code}: ${reason.error.message}`)
+            this.failPending(key, 'error', this.t('failed'), `${reason.error.code}: ${reason.error.message}`)
             return
           }
           if (reason?.kind === 'aborted') {
-            this.failPending(key, this.t('failed'), `aborted: ${reason.reason.kind}`)
+            this.failPending(key, 'aborted', this.t('failed'), `aborted: ${reason.reason.kind}`)
             return
           }
           if (p.buffer !== '') {
             console.log('[dsh-message-gateway] turn fully ended', { key, steps: p.stepMessages.length, totalLen: p.buffer.length })
             void this.pushStream(p, true)
             void this.deliverHttp(p, p.pushed)
+            this.lastFailures.delete(key)
             this.finishPending(key)
             return
           }
-          this.failPending(key, this.t('failed'), `turn ended without text (${reason?.kind ?? 'unknown'})`)
+          this.failPending(key, 'empty', this.t('failed'), `turn ended without text (${reason?.kind ?? 'unknown'})`)
           return
         }
       }
@@ -273,9 +282,10 @@ export class BridgeManager {
   }
 
   /** 用可见提示收尾失败/超时的回复，避免外部平台永久沉默。 */
-  private failPending(key: string, notice: string, detail: string): void {
+  private failPending(key: string, kind: ReplyFailureKind, notice: string, detail: string): void {
     const p = this.pendingMap.get(key)
     if (p === undefined) return
+    this.lastFailures.set(key, { at: Date.now(), kind })
     const partial = p.buffer.trim()
     p.buffer = partial === '' ? notice : `${partial}\n\n${notice}`
     console.warn('[dsh-message-gateway] reply failed, notifying user', { key, detail: sanitizeSecrets(detail).slice(0, 240) })
@@ -376,6 +386,7 @@ export class BridgeManager {
       if (oldestKey !== undefined) {
         const oldest = this.agents.get(oldestKey)
         this.agents.delete(oldestKey)
+        this.lastFailures.delete(oldestKey)
         void oldest?.dispose().catch(() => { /* 忽略 */ })
         console.log('[dsh-message-gateway] evict oldest chat session', { key: oldestKey })
       }
@@ -455,6 +466,7 @@ export class BridgeManager {
     if (entry === undefined) return false
     this.finishPending(key)
     this.agents.delete(key)
+    this.lastFailures.delete(key)
     try {
       await entry.dispose()
     } catch (error) {
@@ -472,6 +484,7 @@ export class BridgeManager {
     this.disposeStreamSub?.()
     this.disposeStreamSub = undefined
     this.pendingBySession.clear()
+    this.lastFailures.clear()
 
     // 1. 立即停止所有外部长连接与长轮询，防止卸载后继续接收外部事件
     this.wecom?.stop()
@@ -666,7 +679,7 @@ export class BridgeManager {
       p.fallback = setTimeout(() => {
         if (this.pendingMap.get(id.key) === p) {
           console.warn('[dsh-message-gateway] initial idle timeout (90s silent)', { key: id.key })
-          this.failPending(id.key, this.t('timeout'), 'initial reply timeout after 90s')
+          this.failPending(id.key, 'timeout', this.t('timeout'), 'initial reply timeout after 90s')
         }
       }, 90 * 1000)
       p.fallback.unref?.()
@@ -1388,10 +1401,15 @@ export class BridgeManager {
     }
     if (text === '/status' || text === '状态') {
       const dot = this.ctx.agents.list().length > 0 ? this.t('statusAvailable') : this.t('statusUnavailable')
+      const failure = this.lastFailures.get(key)
+      const failureText = failure === undefined
+        ? this.t('statusLastFailureNone')
+        : `${formatShanghaiTime(failure.at)}（${this.t(REPLY_FAILURE_KEYS[failure.kind])}）`
       reply(
         `${this.t('statusTitle')}\n` +
         `- ${this.t('statusChats')}: ${this.chatCount()} 个\n` +
         `- ${this.t('statusAgent')}: ${dot}\n` +
+        `- ${this.t('statusLastFailure')}: ${failureText}\n` +
         `- ${this.t('statusTime')}: ${nowInShanghai()}`
       )
       return true
@@ -1451,10 +1469,15 @@ function stripMention(content: string): string {
 
 /** 当前上海时间（Asia/Shanghai）。 */
 function nowInShanghai(): string {
+  return formatShanghaiTime(Date.now())
+}
+
+/** 指定时间戳按上海时区格式化。 */
+function formatShanghaiTime(ms: number): string {
   return new Intl.DateTimeFormat('zh-CN', {
     timeZone: 'Asia/Shanghai',
     year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit',
     hour12: false,
-  }).format(new Date())
+  }).format(new Date(ms))
 }

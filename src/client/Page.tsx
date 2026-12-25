@@ -150,6 +150,7 @@ const STYLE = `
   .dsh-gw { padding:12px; } .dsh-gw-page { width:100%; height:94vh; border-radius:16px; }
   .dsh-gw-list { width:190px; padding:10px 8px; } .dsh-gw-detail { padding:22px 20px; }
   .dsh-gw-search { top:-10px; margin:-10px -8px 0; padding:10px 8px 8px; }
+  .dsh-gw-search input { padding:0 26px 0 28px; font-size:12px; }
   .dsh-gw-head { padding:16px 16px 14px; } .dsh-gw-brand-text span { display:none; }
 }
 `
