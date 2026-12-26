@@ -116,6 +116,8 @@ interface PendingReply {
   ackSent: boolean
   /** 上次流式推送时间戳（合并限频）。 */
   lastPush: number
+  /** 可重试的原始文本（含附件消息留空，避免 /retry 悄悄丢附件）。 */
+  retryText: string
   /** 请求发起时间戳（ack 心跳显示已等待秒数）。 */
   startedAt: number
   /** ack 心跳定时器（长思考期间周期性刷新「正在处理… N 秒」）。 */
@@ -138,6 +140,8 @@ export class BridgeManager {
   private agents = new Map<string, { agent: Agent; dispose: () => Promise<void> }>()
   /** 每个聊天最近一次回复失败（仅时间与类型，不含原始错误内容）。 */
   private lastFailures = new Map<string, ReplyFailure>()
+  /** 每个聊天最近一次可重试的失败文本（仅内存，成功后清除）。 */
+  private lastFailedInputs = new Map<string, string>()
   private disposed = false
 
   constructor(
@@ -264,6 +268,7 @@ export class BridgeManager {
             void this.pushStream(p, true)
             void this.deliverHttp(p, p.pushed)
             this.lastFailures.delete(key)
+            this.lastFailedInputs.delete(key)
             this.finishPending(key)
             return
           }
@@ -286,8 +291,11 @@ export class BridgeManager {
     const p = this.pendingMap.get(key)
     if (p === undefined) return
     this.lastFailures.set(key, { at: Date.now(), kind })
+    if (p.retryText !== '') this.lastFailedInputs.set(key, p.retryText)
+    else this.lastFailedInputs.delete(key)
     const partial = p.buffer.trim()
     p.buffer = partial === '' ? notice : `${partial}\n\n${notice}`
+    if (p.retryText !== '') p.buffer += `\n${this.t('retryHint')}`
     console.warn('[dsh-message-gateway] reply failed, notifying user', { key, detail: sanitizeSecrets(detail).slice(0, 240) })
     this.pushStream(p, true)
     void this.deliverHttp(p, p.pushed)
@@ -387,6 +395,7 @@ export class BridgeManager {
         const oldest = this.agents.get(oldestKey)
         this.agents.delete(oldestKey)
         this.lastFailures.delete(oldestKey)
+        this.lastFailedInputs.delete(oldestKey)
         void oldest?.dispose().catch(() => { /* 忽略 */ })
         console.log('[dsh-message-gateway] evict oldest chat session', { key: oldestKey })
       }
@@ -467,6 +476,7 @@ export class BridgeManager {
     this.finishPending(key)
     this.agents.delete(key)
     this.lastFailures.delete(key)
+    this.lastFailedInputs.delete(key)
     try {
       await entry.dispose()
     } catch (error) {
@@ -485,6 +495,7 @@ export class BridgeManager {
     this.disposeStreamSub = undefined
     this.pendingBySession.clear()
     this.lastFailures.clear()
+    this.lastFailedInputs.clear()
 
     // 1. 立即停止所有外部长连接与长轮询，防止卸载后继续接收外部事件
     this.wecom?.stop()
@@ -588,13 +599,21 @@ export class BridgeManager {
    */
   async handleExternalMessage(id: ChatIdentity, rawText: string, attachments?: IncomingAttachment[]): Promise<void> {
     if (this.disposed) return
-    const text = stripMention(rawText)
+    let text = stripMention(rawText)
     const reply = (content: string): void => {
       id.sink.stream(id.frame, `cmd-${Date.now().toString(36)}`, content, true)
     }
     try {
       // 配置：不回复群聊时只处理单聊。
       if (id.chatType === 'group' && !this.config.groupReply) return
+      // /retry 把最近一次失败的纯文本重新送入普通消息管线（附件不重发）。
+      if (text === '/retry' || text === '重试') {
+        if (this.pendingMap.has(id.key)) { reply(this.t('busy')); return }
+        const saved = this.lastFailedInputs.get(id.key)
+        if (saved === undefined) { reply(this.t('retryNone')); return }
+        this.lastFailedInputs.delete(id.key)
+        text = saved
+      }
       // 斜杠命令 / 关键词命令优先处理，不进入 agent。
       if (await this.handleCommand(text, id.key, reply)) return
       // Webhook 同步请求在途时丢弃（极少数并发场景）。
@@ -646,6 +665,7 @@ export class BridgeManager {
         httpDelivered: false,
         ackSent: false,
         lastPush: 0,
+        retryText: attachments !== undefined && attachments.length > 0 ? '' : text,
         startedAt: Date.now(),
         heartbeat: null,
       }

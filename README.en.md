@@ -56,6 +56,7 @@ A message-platform gateway plugin for the DSH Web GUI: a "Message platforms" ent
   - **Never silently dropped**: any unrecognised message type gets a user-visible notice (e.g. "received this message type, not supported yet") — you will never send something and get no response at all
   - **Failures and timeouts are never silent either**: if the Agent errors, returns no text, or stalls for 90 seconds, the platform gets a localized notice and the chat is released immediately; synchronous webhook requests fail fast
   - **Failure history on demand**: `/status` shows the current chat's latest reply failure time and type (Agent error / aborted / no text / timeout); it clears after the next successful reply and stores only time + type, never raw error content.
+  - **One-command retry**: failed text replies include a `/retry` hint; sending `/retry` re-runs the last failed text message (attachments are never resent). If the original turn is still processing, the retry is refused with a busy notice; success clears the stored text.
   - Each platform has its own **official limits** — see "[Platform limits](#platform-limits-official-not-our-bug)" below
 - **Multilingual**: Chinese / English / Español, following the DSH Web UI language; defaults to Simplified Chinese
 - Light / dark theme follows the DSH Web GUI

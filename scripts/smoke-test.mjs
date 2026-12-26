@@ -34,6 +34,7 @@ const sentMessages = []
 // ---------- 假 agent / session ----------
 function makeFakeAgent() {
   const events = []
+  let failOnceDone = false
   const session = {
     id: `sess-${Math.random().toString(36).slice(2)}`,
     seq: 0,
@@ -51,6 +52,11 @@ function makeFakeAgent() {
         ? message.content.filter((block) => block?.type === 'text').map((block) => block.text).join('\n')
         : ''
       if (text.includes('__TIMEOUT__')) return
+      if (text.includes('__FAIL_ONCE__') && !failOnceDone) {
+        failOnceDone = true
+        setTimeout(() => events.push({ type: 'turn/end', seq: session.seq++, data: { turn: 1, reason: { kind: 'error', error: { message: 'boom', code: 'UNKNOWN' } } } }), 20)
+        return
+      }
       if (text.includes('__FAIL__')) {
         setTimeout(() => events.push({ type: 'turn/end', seq: session.seq++, data: { turn: 1, reason: { kind: 'error', error: { message: 'boom', code: 'UNKNOWN' } } } }), 20)
         return
@@ -178,7 +184,7 @@ const noAckSink = { ack: false, stream: (_f, sid, content, finish) => noAckStrea
 await manager.handleExternalMessage({ key: 'wechat:fail-visible', frame: {}, sink: noAckSink, chatType: 'single' }, '触发失败 __FAIL__')
 await new Promise((r) => setTimeout(r, 650))
 const failFinal = noAckStreams.find((s) => s.finish)
-check('Agent 报错后立即向无回执平台发送本地化失败提示', failFinal?.content === '⚠️ 处理消息时出错了，请稍后重试', JSON.stringify(failFinal))
+check('Agent 报错后立即向无回执平台发送本地化失败提示与 /retry 指引', failFinal?.content.startsWith('⚠️ 处理消息时出错了，请稍后重试') === true && failFinal?.content.includes('/retry') === true, JSON.stringify(failFinal))
 
 noAckStreams.length = 0
 await manager.handleExternalMessage({ key: 'wechat:fail-visible', frame: {}, sink: noAckSink, chatType: 'single' }, '/status')
@@ -230,6 +236,37 @@ check('/status 记录超时类型', (noAckStreams.find((s) => s.finish)?.content
 const failStart = Date.now()
 const failureWebhook = await manager.sendAndWait('webhook __FAIL__', 3000)
 check('Webhook 同步请求在 Agent 报错时立即失败，不空等超时', failureWebhook.ok === false && failureWebhook.reply.includes('agent error') && Date.now() - failStart < 2000, JSON.stringify(failureWebhook))
+
+// ---------- 2.7 /retry 重试上一条失败文本 ----------
+console.log('\n[2.7] /retry 重试上一条失败文本')
+noAckStreams.length = 0
+await manager.handleExternalMessage({ key: 'wechat:retry-once', frame: {}, sink: noAckSink, chatType: 'single' }, '一次性失败 __FAIL_ONCE__')
+await new Promise((r) => setTimeout(r, 650))
+const retryFailFinal = noAckStreams.find((s) => s.finish)
+check('/retry 之前的失败提示附带可重试指引', retryFailFinal?.content.includes('处理消息时出错了') === true && retryFailFinal?.content.includes('/retry') === true, JSON.stringify(retryFailFinal))
+const beforeRetryCount = sentMessages.length
+noAckStreams.length = 0
+await manager.handleExternalMessage({ key: 'wechat:retry-once', frame: {}, sink: noAckSink, chatType: 'single' }, '/retry')
+await new Promise((r) => setTimeout(r, 650))
+const retrySuccess = noAckStreams.find((s) => s.finish && s.content === '你好，我是助手')
+const retriedInput = sentMessages[sentMessages.length - 1]?.content?.find((b) => b.type === 'text')?.text ?? ''
+check('/retry 重发原失败文本并成功返回（无需重新输入）', retrySuccess !== undefined && sentMessages.length === beforeRetryCount + 1 && retriedInput.includes('__FAIL_ONCE__'), JSON.stringify({ retrySuccess, delta: sentMessages.length - beforeRetryCount, retriedInput }))
+noAckStreams.length = 0
+await manager.handleExternalMessage({ key: 'wechat:retry-once', frame: {}, sink: noAckSink, chatType: 'single' }, '/status')
+const statusAfterRetry = noAckStreams.find((s) => s.finish)?.content ?? ''
+check('/retry 成功后清除最近失败状态与待重试文本', statusAfterRetry.includes('最近回复失败: 无'), JSON.stringify(statusAfterRetry))
+noAckStreams.length = 0
+await manager.handleExternalMessage({ key: 'wechat:retry-once', frame: {}, sink: noAckSink, chatType: 'single' }, '/retry')
+const noRetryReply = noAckStreams.find((s) => s.finish)?.content ?? ''
+check('/retry 无失败消息时给出明确提示', noRetryReply.includes('没有可重试的失败消息'), JSON.stringify(noRetryReply))
+noAckStreams.length = 0
+const beforeBusy = sentMessages.length
+await manager.handleExternalMessage({ key: 'wechat:retry-busy', frame: {}, sink: noAckSink, chatType: 'single' }, '保持挂起 __TIMEOUT__')
+await new Promise((r) => setTimeout(r, 150))
+await manager.handleExternalMessage({ key: 'wechat:retry-busy', frame: {}, sink: noAckSink, chatType: 'single' }, '/retry')
+const busyReply = noAckStreams.find((s) => s.finish)?.content ?? ''
+check('/retry 在原消息仍处理中时提示忙碌且不重复发送', busyReply.includes('还在处理中') && sentMessages.length === beforeBusy + 1, JSON.stringify({ busyReply, delta: sentMessages.length - beforeBusy }))
+await manager.resetChat('wechat:retry-busy')
 
 // ---------- 3. /new 重置会话 ----------
 console.log('\n[3] /new 新会话')

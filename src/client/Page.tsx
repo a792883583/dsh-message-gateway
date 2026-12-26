@@ -153,6 +153,13 @@ const STYLE = `
   .dsh-gw-search input { padding:0 26px 0 28px; font-size:12px; }
   .dsh-gw-head { padding:16px 16px 14px; } .dsh-gw-brand-text span { display:none; }
 }
+@media (max-height:620px) {
+  .dsh-gw-actions { position:sticky; bottom:-32px; z-index:2; max-width:none; margin:24px -36px -32px; padding:12px 36px 14px; background:var(--gw-bg); border-top:1px solid var(--gw-line); }
+  .dsh-gw-actions::before { content:""; position:absolute; left:0; right:0; bottom:100%; height:18px; background:linear-gradient(to top, var(--gw-bg), transparent); pointer-events:none; }
+}
+@media (max-height:620px) and (max-width:720px) {
+  .dsh-gw-actions { bottom:-22px; margin:24px -20px -22px; padding:12px 20px 14px; }
+}
 `
 
 let styleInjected = false

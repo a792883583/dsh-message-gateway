@@ -24,9 +24,12 @@ const MSGS: Record<BotLocale, Messages> = {
       '- `/new` 或 `/clear` → 开启新会话（清空本聊天上下文）\n' +
       '- `/time` → 当前时间\n' +
       '- `/status` → 查看机器人状态\n' +
+      '- `/retry` → 重试上一条失败的文本消息（不会重发附件）\n' +
       '- `/help` → 查看指令',
     newOk: '✅ 已开启新会话，之前的对话上下文已清空',
     newIdle: 'ℹ️ 当前会话已是新会话',
+    retryNone: 'ℹ️ 没有可重试的失败消息',
+    retryHint: '↩️ 发送 /retry 可重试上一条',
     timeout: '⚠️ 回复超时了，请稍后再试一次',
     failed: '⚠️ 处理消息时出错了，请稍后重试',
     statusTitle: '📡 **机器人状态**',
@@ -62,9 +65,12 @@ const MSGS: Record<BotLocale, Messages> = {
       '- `/new` or `/clear` → start a new session (clear this chat context)\n' +
       '- `/time` → current time\n' +
       '- `/status` → bot status\n' +
+      '- `/retry` → retry your last failed text message (attachments are not resent)\n' +
       '- `/help` → this help',
     newOk: '✅ New session started, previous context cleared',
     newIdle: 'ℹ️ This chat already has a fresh session',
+    retryNone: 'ℹ️ No failed text message to retry',
+    retryHint: '↩️ Send /retry to try your last message again',
     timeout: '⚠️ Reply timed out, please try again in a moment',
     failed: '⚠️ Something went wrong while processing your message. Please try again.',
     statusTitle: '📡 **Bot status**',
@@ -100,9 +106,12 @@ const MSGS: Record<BotLocale, Messages> = {
       '- `/new` o `/clear` → Iniciar nueva sesión\n' +
       '- `/time` → Hora actual\n' +
       '- `/status` → Estado del bot\n' +
+      '- `/retry` → reintentar su último mensaje de texto fallido (los adjuntos no se reenvían)\n' +
       '- `/help` → Ayuda',
     newOk: '✅ Nueva sesión iniciada, contexto anterior borrado',
     newIdle: 'ℹ️ Este chat ya tiene una sesión limpia',
+    retryNone: 'ℹ️ No hay ningún mensaje de texto fallido para reintentar',
+    retryHint: '↩️ Envíe /retry para reintentar su último mensaje',
     timeout: '⚠️ Se agotó el tiempo de espera, intente de nuevo',
     failed: '⚠️ Ocurrió un error al procesar su mensaje. Inténtelo de nuevo.',
     statusTitle: '📡 **Estado del Bot**',
