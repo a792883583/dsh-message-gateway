@@ -268,6 +268,27 @@ const busyReply = noAckStreams.find((s) => s.finish)?.content ?? ''
 check('/retry 在原消息仍处理中时提示忙碌且不重复发送', busyReply.includes('还在处理中') && sentMessages.length === beforeBusy + 1, JSON.stringify({ busyReply, delta: sentMessages.length - beforeBusy }))
 await manager.resetChat('wechat:retry-busy')
 
+// ---------- 2.8 连续失败计数与阈值提示 ----------
+console.log('\n[2.8] 连续失败计数')
+let thirdFailureNotice = ''
+for (let i = 0; i < 3; i += 1) {
+  noAckStreams.length = 0
+  await manager.handleExternalMessage({ key: 'wechat:streak', frame: {}, sink: noAckSink, chatType: 'single' }, '连续失败 __FAIL__')
+  await new Promise((r) => setTimeout(r, 650))
+  thirdFailureNotice = noAckStreams.find((s) => s.finish)?.content ?? ''
+}
+check('连续第 3 次失败提示附连续次数与 /status 指引', thirdFailureNotice.includes('已连续失败 3 次') && thirdFailureNotice.includes('/status'), JSON.stringify(thirdFailureNotice))
+noAckStreams.length = 0
+await manager.handleExternalMessage({ key: 'wechat:streak', frame: {}, sink: noAckSink, chatType: 'single' }, '/status')
+const streakStatus = noAckStreams.find((s) => s.finish)?.content ?? ''
+check('/status 显示当前连续失败次数', streakStatus.includes('Agent 报错') && streakStatus.includes('连续失败 3 次'), JSON.stringify(streakStatus))
+noAckStreams.length = 0
+await manager.handleExternalMessage({ key: 'wechat:streak', frame: {}, sink: noAckSink, chatType: 'single' }, '恢复成功')
+await new Promise((r) => setTimeout(r, 650))
+noAckStreams.length = 0
+await manager.handleExternalMessage({ key: 'wechat:streak', frame: {}, sink: noAckSink, chatType: 'single' }, '/status')
+check('成功回复后连续失败计数清零', (noAckStreams.find((s) => s.finish)?.content ?? '').includes('最近回复失败: 无'), JSON.stringify(noAckStreams.slice(-1)))
+
 // ---------- 3. /new 重置会话 ----------
 console.log('\n[3] /new 新会话')
 streams.length = 0

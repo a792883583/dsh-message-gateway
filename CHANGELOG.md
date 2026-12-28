@@ -2,6 +2,12 @@
 
 本文件记录 `dsh-message-gateway` 的版本变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.52] - 2026-12-28
+
+### Added
+
+- **连续失败次数与阈值行动指引**：同一聊天失败次数累计（`/status` 显示「连续失败 N 次」）；达到 3 次时失败提示追加 `🔁 已连续失败 N 次；发送 /status 查看，或 /new 重置会话`，帮助识别模型/凭据持续异常。下一次成功回复、`/new`、会话淘汰、插件卸载时清零。
+- 中文 / English / Español 三语 Bot 文案补齐；smoke 测试 204 → 207：新增连续 3 次失败后提示带计数与 `/status` 指引、`/status` 显示连续失败次数、成功回复后清零三项断言。
 ## [0.1.51] - 2026-12-26
 
 ### Added

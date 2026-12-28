@@ -43,7 +43,7 @@ type ReplyFailureKind = 'error' | 'aborted' | 'empty' | 'timeout'
 const REPLY_FAILURE_KEYS: Record<ReplyFailureKind, string> = {
   error: 'failKindError', aborted: 'failKindAborted', empty: 'failKindEmpty', timeout: 'failKindTimeout',
 }
-interface ReplyFailure { at: number; kind: ReplyFailureKind }
+interface ReplyFailure { at: number; kind: ReplyFailureKind; count: number }
 
 /**
  * 运行时附件存储服务（宿主 @deepseek-ai/dsh-attachment 0.1.x）的鸭子类型。
@@ -290,12 +290,14 @@ export class BridgeManager {
   private failPending(key: string, kind: ReplyFailureKind, notice: string, detail: string): void {
     const p = this.pendingMap.get(key)
     if (p === undefined) return
-    this.lastFailures.set(key, { at: Date.now(), kind })
+    const count = (this.lastFailures.get(key)?.count ?? 0) + 1
+    this.lastFailures.set(key, { at: Date.now(), kind, count })
     if (p.retryText !== '') this.lastFailedInputs.set(key, p.retryText)
     else this.lastFailedInputs.delete(key)
     const partial = p.buffer.trim()
     p.buffer = partial === '' ? notice : `${partial}\n\n${notice}`
     if (p.retryText !== '') p.buffer += `\n${this.t('retryHint')}`
+    if (count >= 3) p.buffer += `\n${this.t('failureStreakHint').replace('{n}', String(count))}`
     console.warn('[dsh-message-gateway] reply failed, notifying user', { key, detail: sanitizeSecrets(detail).slice(0, 240) })
     this.pushStream(p, true)
     void this.deliverHttp(p, p.pushed)
@@ -1424,7 +1426,7 @@ export class BridgeManager {
       const failure = this.lastFailures.get(key)
       const failureText = failure === undefined
         ? this.t('statusLastFailureNone')
-        : `${formatShanghaiTime(failure.at)}（${this.t(REPLY_FAILURE_KEYS[failure.kind])}）`
+        : `${formatShanghaiTime(failure.at)}（${this.t(REPLY_FAILURE_KEYS[failure.kind])}，${this.t('statusFailureStreak').replace('{n}', String(failure.count))}）`
       reply(
         `${this.t('statusTitle')}\n` +
         `- ${this.t('statusChats')}: ${this.chatCount()} 个\n` +

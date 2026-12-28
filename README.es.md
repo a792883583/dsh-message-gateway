@@ -57,6 +57,7 @@ Un plugin de pasarela de mensajería para la GUI web de DSH: una entrada "Plataf
   - **Los errores y tiempos de espera tampoco son silenciosos**: si el Agente falla, no devuelve texto o se queda 90 segundos sin progreso, la plataforma recibe un aviso localizado y el chat se libera de inmediato; las solicitudes webhook síncronas fallan sin esperar
   - **Historial de fallos bajo demanda**: `/status` muestra la hora y el tipo del último fallo de respuesta del chat actual (error del Agente / cancelada / sin texto / tiempo agotado); se limpia tras la siguiente respuesta correcta y solo guarda hora + tipo, nunca el error original.
   - **Reintento con un comando**: las respuestas de texto fallidas incluyen un aviso `/retry`; al enviar `/retry` se vuelve a ejecutar el último mensaje de texto fallido (los adjuntos nunca se reenvían). Si la solicitud original sigue en curso, el reintento se rechaza con un aviso de ocupado; el éxito borra el texto guardado.
+  - **Aviso de fallos repetidos**: tras 3 respuestas fallidas consecutivas en el mismo chat, el aviso añade el número de fallos y sugerencias `/status` / `/new`; una respuesta correcta reinicia el contador y `/status` muestra la racha actual.
   - Cada plataforma tiene sus propios **límites oficiales** — ver «[Límites oficiales de las plataformas](#límites-oficiales-de-las-plataformas-no-son-un-fallo-del-plugin)» abajo
 - **Multilingüe**: chino / inglés / español, siguiendo el idioma de la interfaz web de DSH
 - Tema claro / oscuro siguiendo la GUI web de DSH
