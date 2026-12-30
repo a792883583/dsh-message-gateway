@@ -2,6 +2,13 @@
 
 本文件记录 `dsh-message-gateway` 的版本变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.53] - 2026-12-30
+
+### Changed
+
+- **适配 DSH 0.4**：`peerDependencies`（`dsh-agent` / `dsh-client-locale` / `dsh-host-webserver` / `dsh-llm` / `dsh-session` / `dsh-tools`）上界从 `<0.4.0` 放宽到 `<0.5.0`，package-lock 同步；功能逻辑未改。
+- 隔离 DSH `0.4.0-rc.1` 实测：host 注册 `message_gateway_*` 配置工具；client 正常加载消息平台弹窗（14 个渠道、搜索框自动聚焦、`dialog` 属性与样式完整），无界面异常；已有 207 项测试通过。
+
 ## [0.1.52] - 2026-12-28
 
 ### Added
